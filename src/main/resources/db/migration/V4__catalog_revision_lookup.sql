@@ -1,0 +1,2 @@
+CREATE TABLE catalog_revision(revision bigint PRIMARY KEY,batch_id varchar(36) NOT NULL,FOREIGN KEY(batch_id) REFERENCES batch(id));
+INSERT INTO catalog_revision(revision,batch_id) SELECT revision,batch_id FROM active_catalog WHERE batch_id IS NOT NULL;

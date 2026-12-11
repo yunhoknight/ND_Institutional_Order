@@ -1,0 +1,35 @@
+# Local-only production-candidate configuration; see DEPLOYMENT.md before use.
+services:
+  db:
+    image: mysql:8.4
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_bin"]
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: institutional_prod
+      MYSQL_USER: intake_prod
+      MYSQL_PASSWORD: ${PROD_DB_PASSWORD:?Set PROD_DB_PASSWORD in .env.production}
+    volumes:
+      - production_db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+  app:
+    image: ${PROD_IMAGE:?Set PROD_IMAGE to a tested immutable image reference}
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/institutional_prod?connectionTimeZone=UTC
+      SPRING_DATASOURCE_USERNAME: intake_prod
+      DEMO_DB_PASSWORD: ${PROD_DB_PASSWORD:?Set PROD_DB_PASSWORD in .env.production}
+      NAMDO_MAIL_KEY: ${PROD_MAIL_KEY:?Set PROD_MAIL_KEY in .env.production}
+      SERVER_ADDRESS: 0.0.0.0
+    ports:
+      - "127.0.0.1:${PROD_APP_PORT:-8187}:8187"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  production_db: {}

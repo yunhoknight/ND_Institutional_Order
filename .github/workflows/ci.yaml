@@ -1,0 +1,54 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.12.0'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Build frontend
+        run: npm ci && npm run build
+      - name: Run Java tests and package
+        run: mvn -B package
+      - name: Build image and start isolated MySQL test stack
+        env:
+          TEST_DB_PASSWORD: ci-only-password
+          TEST_MAIL_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+        run: docker compose -p namdo-ci -f compose.test.yaml up -d --build --wait --wait-timeout 180
+      - name: Check MySQL-backed API
+        env:
+          TEST_DB_PASSWORD: ci-only-password
+          TEST_MAIL_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+        run: |
+          for attempt in $(seq 1 45); do
+            if curl --fail --silent http://127.0.0.1:8188/api/public/notices > /tmp/notices.json; then
+              python3 -c 'import json; assert isinstance(json.load(open("/tmp/notices.json")), list)'
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose -p namdo-ci -f compose.test.yaml logs
+          exit 1
+      - name: Clean up
+        if: always()
+        env:
+          TEST_DB_PASSWORD: ci-only-password
+          TEST_MAIL_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+        run: docker compose -p namdo-ci -f compose.test.yaml down -v

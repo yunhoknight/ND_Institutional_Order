@@ -1,0 +1,136 @@
+.consumer-lookup-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(245px, 1fr);
+  gap: clamp(14px, 2vw, 28px);
+  align-items: stretch;
+}
+.consumer-status,
+.consumer-receipt { max-width: 1210px; margin-inline: auto; }
+.consumer-status .consumer-search,
+.consumer-status .consumer-results,
+.consumer-request .buyer-panel,
+.consumer-request .product-panel,
+.consumer-receipt {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper, white);
+  box-shadow: 0 3px 12px #1b463308;
+}
+.consumer-status .consumer-search,
+.consumer-stages { margin: 0; padding: clamp(22px, 3vw, 38px); }
+.consumer-card-heading { display: flex; align-items: center; gap: 12px; }
+.consumer-card-heading h2, .consumer-stages h2, .consumer-results h2 {
+  margin: 0;
+  font-size: 21px;
+  letter-spacing: -.04em;
+  line-height: 1.35;
+}
+.consumer-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  color: var(--teal);
+  background: var(--mint);
+  border-radius: 12px;
+}
+.consumer-icon .icon { width: 21px; height: 21px; }
+.consumer-search > p { margin: 14px 0 27px; color: var(--muted); word-break: keep-all; }
+.consumer-status .consumer-search form { border: 0; margin: 0; padding: 0; box-shadow: none; background: transparent; }
+.consumer-search fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 16px; }
+.consumer-search label { margin: 0; gap: 9px; font-size: 14px; }
+.consumer-search input { width: 100%; min-height: 47px; padding-inline: 14px; border-radius: 9px; }
+.consumer-status .consumer-search button.primary {
+  justify-self: start; align-self: end; justify-content: space-between;
+  min-width: 139px; min-height: 45px;
+  margin: 0; padding-inline: 17px; border-radius: 9px; font-size: 14px;
+}
+.consumer-stages {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--teal-dark);
+  color: white;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.consumer-stages::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  right: -134px;
+  bottom: -100px;
+  width: 310px;
+  height: 300px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(ellipse at center, transparent 0 24px, #ffffff18 25px, transparent 26px 45px);
+  transform: rotate(-30deg) scaleX(.76);
+}
+.consumer-stages h2 { color: inherit; font-size: 19px; }
+.consumer-stages ol { list-style: none; margin: 18px 0; padding: 0; }
+.consumer-stages li { position: relative; padding: 3px 0 3px 20px; font-size: 14px; }
+.consumer-stages li::before {
+  content: ""; position: absolute; top: 50%; left: 0; width: 7px; height: 7px;
+  box-sizing: border-box; background: #b8e3cd; border-radius: 100%; transform: translateY(-50%);
+}
+.consumer-stages li + li::after {
+  content: ""; position: absolute; left: 3px; bottom: calc(50% + 5px); height: calc(100% - 10px); border-left: 1px solid #ffffff66;
+}
+.consumer-stages a { display: inline-flex; align-items: center; gap: 18px; color: white; font-weight: 650; text-decoration: none; font-size: 13px; padding-block: 4px; margin-top: auto; }
+.consumer-stages a:hover { text-decoration: underline; }
+.consumer-stages a .icon { width: 15px; }
+.consumer-status .consumer-results { margin-top: 24px; padding: 0; overflow: hidden; }
+.consumer-results h2 { display: flex; align-items: center; gap: 9px; padding: 20px 25px; font-size: 19px; }
+.consumer-results h2 span { font-size: 13px; color: var(--teal); background: var(--mint); padding: 3px 9px; border-radius: 20px; }
+.consumer-results th, .consumer-results td { padding: 13px 15px; vertical-align: middle; }
+.consumer-results :is(th, td):first-child { padding-left: 25px; }
+.consumer-results tbody th { background: white; color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
+.consumer-results tr:last-of-type :is(td, th[scope="row"]) { border-bottom: 0; }
+.consumer-results time { color: var(--muted); }
+.consumer-state { display: inline-block; padding: 4px 9px; background: var(--mint); color: var(--teal-dark); font-size: 13px; font-weight: 650; border-radius: 6px; }
+.consumer-result-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.consumer-result-actions button { margin: 0; min-height: 36px; }
+.consumer-no-results { border-top: 1px solid var(--line); text-align: center; padding: 28px 15px; }
+.consumer-no-results .icon { color: var(--teal); width: 25px; height: 25px; }
+.consumer-no-results p { margin: 8px 0 4px; font-weight: 650; }
+.consumer-no-results small { color: var(--muted); }
+.consumer-error { padding: 12px 15px; border-left: 3px solid #ba5735; background: #fff2ec; }
+.consumer-receipt { max-width: 620px; padding: clamp(20px, 4vw, 44px); }
+.consumer-receipt h1 { margin: 18px 0 6px; }
+.consumer-receipt p, .consumer-receipt dt { color: var(--muted); }
+.consumer-receipt dl { padding: 8px 18px; margin: 25px 0; background: var(--wash); border-radius: 12px; }
+.consumer-receipt dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 15px; padding: 11px 0; }
+.consumer-receipt dl > div + div { border-top: 1px solid var(--line); }
+.consumer-receipt dd { margin: 0; font-weight: 650; text-align: right; overflow-wrap: anywhere; }
+.consumer-receipt-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; }
+.consumer-receipt-actions .primary { border-radius: 8px; text-decoration: none; }
+.consumer-request .page-title .consumer-back { margin: 0 0 12px; padding: 4px 0; border: 0; background: transparent; color: var(--teal); }
+.consumer-request .buyer-fields :is(input,select) { min-height: 43px; border-radius: 8px; }
+.consumer-request .order-summary { border-radius: 16px; }
+.consumer-request .submit-panel { border-radius: 14px; }
+.consumer-request .submit-panel .primary { min-height: 45px; }
+@media (max-width: 760px) {
+  .consumer-lookup-grid { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .consumer-status .consumer-search, .consumer-stages { padding: 21px; }
+  .consumer-search > p { margin: 12px 0 21px; }
+  .consumer-search fieldset { grid-template-columns: minmax(0,1fr); gap: 15px; }
+  .consumer-status .consumer-search button.primary { justify-self: stretch; justify-content: center; }
+  .consumer-stages { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+  .consumer-stages h2 { font-size: 16px; }
+  .consumer-stages ol { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0; grid-column: 1/-1; }
+  .consumer-stages li { padding: 0; font-size: 12px; }
+  .consumer-stages li + li::before { content: "›"; position: static; color: #d1e4d8; background: none; margin-right: 8px; }
+  .consumer-stages li:first-child::before, .consumer-stages li + li::after { display: none; }
+  .consumer-stages a { grid-row: 1; grid-column: 2; padding: 0; gap: 5px; }
+  .consumer-results table, .consumer-results tbody { display: block; }
+  .consumer-results thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .consumer-results tbody tr { padding: 16px 21px; display: grid; gap: 8px; border-top: 1px solid var(--line); }
+  .consumer-results tbody :is(th[scope="row"],td) { display: block; border: 0; margin: 0; padding: 0; }
+  .consumer-results h2 { padding: 17px 21px; }
+  .consumer-results time { font-size: 13px; }
+  .consumer-result-actions button { min-height: 40px; }
+  .consumer-request .product-panel .grid td:nth-child(15) { grid-column: 1 / -1; }
+}

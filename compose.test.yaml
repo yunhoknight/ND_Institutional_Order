@@ -1,0 +1,36 @@
+# Isolated local test environment. Do not use real personal data.
+services:
+  db:
+    image: mysql:8.4
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_bin"]
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: institutional_test
+      MYSQL_USER: intake_test
+      MYSQL_PASSWORD: ${TEST_DB_PASSWORD:?Set TEST_DB_PASSWORD in .env.test}
+    volumes:
+      - test_db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+  app:
+    image: ${TEST_IMAGE:-namdo-institutional:test}
+    build: .
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/institutional_test?connectionTimeZone=UTC
+      SPRING_DATASOURCE_USERNAME: intake_test
+      DEMO_DB_PASSWORD: ${TEST_DB_PASSWORD:?Set TEST_DB_PASSWORD in .env.test}
+      NAMDO_MAIL_KEY: ${TEST_MAIL_KEY:?Set TEST_MAIL_KEY in .env.test}
+      SERVER_ADDRESS: 0.0.0.0
+    ports:
+      - "127.0.0.1:${TEST_APP_PORT:-8188}:8187"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  test_db: {}

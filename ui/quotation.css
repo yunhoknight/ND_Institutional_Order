@@ -1,0 +1,133 @@
+.quote-open {
+  display: inline-block;
+  background: #19583e;
+  color: white;
+  padding: 8px 16px;
+  border-radius: 5px;
+  text-decoration: none;
+}
+.quote-scroll {
+  overflow: auto;
+}
+.quote-paper {
+  width: 210mm;
+  min-height: 297mm;
+  margin: 12px auto;
+  padding: 13mm 11mm;
+  background: #fff;
+  color: #111;
+  font:
+    10.5pt/1.35 "Malgun Gothic",
+    sans-serif;
+}
+.quote-paper h2 {
+  font-size: 19pt;
+  text-align: center;
+  letter-spacing: 1.4mm;
+  margin: 0 0 9mm;
+  line-height: 1.25;
+}
+.issuer-title {
+  text-align: right;
+  font-weight: bold;
+  margin-bottom: 2mm;
+}
+.quote-head {
+  display: grid;
+  grid-template-columns: 38.2% 59%;
+  justify-content: space-between;
+}
+.quote-paper table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  color: #111;
+}
+.quote-paper th,
+.quote-paper td {
+  border: 0.25mm solid #222;
+  text-align: center;
+  padding: 1mm;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+.quote-paper th {
+  background: #ebebeb;
+  font-weight: 600;
+}
+.quote-head {
+  min-height: 46mm;
+}
+.quote-head th {
+  font-size: 9.5pt;
+}
+.quote-paper .issuer th {
+  font-size: 8.7pt;
+  white-space: nowrap;
+  padding-inline: 0.4mm;
+}
+.quote-intro {
+  margin: 4mm 0 1.5mm 1mm;
+  font-weight: 600;
+}
+.quote-items tr {
+  break-inside: avoid;
+}
+.quote-items td {
+  height: 8.5mm;
+}
+.quote-items th {
+  height: 7mm;
+}
+.quote-items .amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.quote-foot {
+  break-inside: avoid;
+}
+.quote-foot b {
+  color: #b00000;
+}
+.quote-foot td {
+  text-align: left;
+  height: 7mm;
+  font-size: 10pt;
+  border-top-style: dotted;
+  border-bottom-style: dotted;
+}
+.quote-foot tr:last-child td {
+  border-bottom-style: solid;
+}
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 11mm;
+  }
+  body:has(.quote-view) {
+    background: white;
+  }
+  body:has(.quote-view) header,
+  .quote-tools {
+    display: none !important;
+  }
+  main:has(.quote-view) {
+    margin: 0;
+    padding: 0;
+    max-width: none;
+  }
+  .quote-scroll {
+    overflow: visible;
+  }
+  .quote-paper {
+    width: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 2mm 0 0;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .quote-items thead {
+    display: table-header-group;
+  }
+}

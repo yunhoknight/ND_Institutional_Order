@@ -1,0 +1,4 @@
+CREATE TABLE batch (id varchar(36) PRIMARY KEY, base_rev bigint NOT NULL, digest char(64) NOT NULL, payload mediumtext NOT NULL, errors mediumtext NOT NULL, author varchar(40) NOT NULL, created varchar(40) NOT NULL);
+CREATE TABLE active_catalog (id int PRIMARY KEY, revision bigint NOT NULL, batch_id varchar(36), published varchar(40), publisher varchar(40), FOREIGN KEY(batch_id) REFERENCES batch(id));
+INSERT INTO active_catalog(id,revision) VALUES(1,0);
+CREATE TABLE history (id varchar(36) PRIMARY KEY, event varchar(60) NOT NULL, actor varchar(80) NOT NULL, ref varchar(80) NOT NULL, event_time varchar(40) NOT NULL, mode_label varchar(20) NOT NULL);

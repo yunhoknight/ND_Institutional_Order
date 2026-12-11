@@ -1,0 +1,56 @@
+# 테스트·운영 후보 환경과 CI
+
+이 구성은 Docker Compose와 MySQL 8.4를 이용한 **로컬 테스트 및 운영 준비용**이다. 현재 앱에는 시연용 기본 계정(`manager`, `uploader`, `operator` / `local-demo`)과 모의 처리 기능이 있으며 소비자 조회 인증도 운영 보안 검토가 필요하다. 운영 후보 설정도 서버 자신의 127.0.0.1에서만 접근할 수 있다. 외부 공개나 실제 개인정보 처리 전 인증·접근제어·HTTPS·백업·복구·모니터링을 별도로 완성해야 한다. CI는 자동 배포하거나 이미지를 레지스트리에 게시하지 않는다.
+
+## 저장소 관리
+
+`.local/`, 빌드 결과, DB, 로그, `.env.*`, 생성된 출력물, 기관상품 전체본은 Git에서 제외한다. 실제 상품·주문·연락처, 엑셀 샘플 및 스크립트에 포함된 정보는 최초 공유 전 별도로 검토한다. `.env.example`만 예시로 공유한다. 이 저장소에는 아직 원격 저장소와 커밋이 설정되어 있지 않다.
+
+## 준비
+
+Docker Engine과 Compose를 실행한다. 프로젝트 루트에서 PowerShell을 사용한다. 각 환경에 서로 다른 DB 비밀번호와 32바이트 무작위 Base64 메일 키를 준비한다. 예시 키 생성:
+
+```powershell
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try { $rng.GetBytes($bytes); [Convert]::ToBase64String($bytes) } finally { $rng.Dispose() }
+```
+
+`.env.example`을 `.env.test`와 `.env.production`으로 복사하고 각각의 값을 변경한다. 이 파일과 접근 권한을 서버 관리자가 안전하게 관리한다. Compose 환경변수는 컨테이너 관리 권한이 있는 사용자에게 노출될 수 있다. 키와 비밀번호를 로그·GitHub에 남기지 않는다. `NAMDO_MAIL_KEY`는 DB 복구 시 같은 값이 필요하므로 DB와 별도로 안전하게 백업한다.
+
+## 테스트 환경
+
+```powershell
+Copy-Item .env.example .env.test
+# .env.test의 TEST_DB_PASSWORD와 TEST_MAIL_KEY를 수정한다.
+docker compose --env-file .env.test -p namdo-test -f compose.test.yaml up -d --build
+docker compose --env-file .env.test -p namdo-test -f compose.test.yaml ps
+```
+
+서버 PC에서 http://127.0.0.1:8188/ 에 접속한다. 샘플 주문 자동 생성은 H2 시연 전용이므로 MySQL 테스트 환경에는 적용되지 않는다. 테스트 데이터만 사용한다.
+
+## 운영 후보 환경
+
+운영 환경은 테스트를 통과한 동일한 이미지를 `PROD_IMAGE`에 지정한다. 아래는 같은 PC에서 수동으로 태그를 부여하는 예시다. 다른 서버를 쓴다면 이미지를 비공개 레지스트리에 올리고 digest로 지정하는 배포 절차를 별도로 구성한다.
+
+```powershell
+docker tag namdo-institutional:test namdo-institutional:release-1
+Copy-Item .env.example .env.production
+# PROD_IMAGE=namdo-institutional:release-1 및 PROD_DB_PASSWORD, PROD_MAIL_KEY를 수정한다.
+docker compose --env-file .env.production -p namdo-production -f compose.production.yaml up -d
+docker compose --env-file .env.production -p namdo-production -f compose.production.yaml ps
+```
+
+서버 PC에서 http://127.0.0.1:8187/ 에 접속한다. 이미지는 버전 태그 또는 digest를 사용하며 기존 태그를 덮어쓰지 않는다. 두 환경은 서로 다른 Compose 프로젝트와 DB 볼륨을 사용한다. 기본 포트가 충돌하면 각 환경 파일의 포트를 변경한다. MySQL 포트는 호스트에 공개하지 않는다.
+
+현재 기본 계정이 초기 마이그레이션에서 만들어지므로 운영 후보 DB에도 생성된다. 실제 운영 전 초기 관리자 생성·기본 계정 제거와 운영용 인증을 구현하고 검증해야 한다. 현재 예시는 외부에 공개해서는 안 된다.
+
+## 데이터와 백업
+
+Compose `down`은 기본적으로 볼륨을 유지하지만 `down -v`는 볼륨을 삭제한다. 운영 볼륨에 이 옵션을 사용하지 않는다. 볼륨은 백업이 아니므로 별도 저장소에 암호화된 DB 백업을 보관하고 주기적으로 별도 환경에서 복구한다. 업로드된 결제 증빙 등 DB에 저장된 자료와 메일 키의 복구도 함께 검증한다. MySQL 최초 생성 시에만 `MYSQL_PASSWORD`가 적용된다. 이후 환경 파일만 수정해도 기존 DB 계정 비밀번호는 바뀌지 않으므로 DB 계정 변경과 앱 설정을 함께 조정해야 한다.
+
+`src/main/resources/db/migration`의 Flyway 마이그레이션은 기동 시 적용된다. 배포 전 백업하고 기존 마이그레이션을 수정하지 않는다. 앱 이미지만 롤백해도 DB 스키마는 되돌아가지 않는다. 현재 우편번호 정밀 색인은 이미지에 포함되지 않아 없는 경우 5자리 형식만 확인한다. 정밀 검수가 필요하면 색인 파일을 안전하게 준비하고 읽기 전용 마운트 및 경로를 별도로 구성한다.
+
+## GitHub Actions
+
+`.github/workflows/ci.yaml`은 push, PR, 수동 실행에서 프런트엔드 빌드, Java 테스트·패키징, 이미지 빌드, 격리된 MySQL 8.4와 앱 기동 및 API 확인을 수행한다. CI의 DB와 키는 임시 테스트 전용이다. 브라우저 전체 검수와 운영 자동 배포는 아직 포함하지 않는다. 저장소 생성 후 기본 브랜치 보호 및 CI 통과 조건은 GitHub에서 별도 설정한다.

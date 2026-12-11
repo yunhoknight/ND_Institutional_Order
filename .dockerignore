@@ -1,0 +1,13 @@
+.git
+.github
+.local
+.tools
+node_modules
+target
+output
+fixtures
+.env
+.env.*
+*.log
+src/main/resources/static/assets
+src/main/resources/static/index.html

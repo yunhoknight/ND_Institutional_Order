@@ -1,0 +1,16 @@
+.support-area { max-width: 960px; margin-inline: auto; }
+.order-home > .support-area { max-width: none; margin-top: 28px; }
+.support-form { display: grid; gap: 12px; }
+.support-form label { margin: 0; }
+.support-form h2, .support-list h2 { margin: 0 0 8px; }
+.support-form button { justify-self: start; }
+.support-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px,100%),1fr)); gap: 14px; }
+.support-list details { border-top: 1px solid var(--line); padding: 12px 0; }
+.support-list summary { cursor: pointer; color: var(--teal-dark); overflow-wrap: anywhere; }
+.support-list summary strong { margin-inline: 4px 12px; }
+.support-list time, .support-reply time { color: var(--muted); font-size: 13px; }
+.support-list summary time { display: inline-block; }
+.support-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.support-state { display: inline-block; background: var(--mint); padding: 2px 8px; border-radius: 5px; font-size: 12px; }
+.support-reply, .support-receipt { padding: 16px; background: var(--mint); border-radius: 8px; }
+.support-receipt strong { font-variant-numeric: tabular-nums; user-select: all; }

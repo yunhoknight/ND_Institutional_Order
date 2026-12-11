@@ -1,0 +1,3 @@
+ALTER TABLE request_order ADD assignee varchar(60) NOT NULL DEFAULT '미배정';
+CREATE TABLE import_preview(id varchar(36) PRIMARY KEY, scope_id varchar(100) NOT NULL, digest char(64) NOT NULL, payload mediumtext NOT NULL, errors mediumtext NOT NULL);
+CREATE TABLE supplier_check(order_id varchar(36) NOT NULL, supplier varchar(100) NOT NULL, actor varchar(80) NOT NULL, checked_at varchar(40) NOT NULL,PRIMARY KEY(order_id,supplier),FOREIGN KEY(order_id) REFERENCES request_order(id));
