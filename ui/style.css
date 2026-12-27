@@ -1150,7 +1150,7 @@ div.search-panel {
   min-width: 98px;
   background: #f1f8f4;
 }
-.grid .shipping-conditions-link {
+.grid .shipping-conditions-link, .delivery-fees .shipping-conditions-link {
   display: block;
   margin: 3px 0 0 auto;
   padding: 3px 0;
@@ -1178,3 +1178,14 @@ div.search-panel {
 .shipping-dialog dt { color: var(--muted); }
 .shipping-dialog dd { white-space: pre-line; }
 .shipping-dialog footer { text-align: right; }
+
+.delivery-fees td { vertical-align: top; }
+.delivery-fees .fee-number { text-align: right; min-width: 110px; }
+.delivery-fees .fee-number input { width: 108px; text-align: right; padding: 6px; }
+.delivery-fees .fee-number input::placeholder { color: var(--ink); opacity: 1; }
+.delivery-fees small { display: block; margin-top: 4px; color: var(--muted); }
+.delivery-fees .fee-warning { color: #a33b16; }
+.delivery-fees .fee-summary { display: flex; gap: 8px 20px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
+.delivery-fees .fee-summary strong { color: var(--teal-dark); }
+.delivery-fees .fee-summary button { margin-left: auto; }
+.delivery-fees .fee-address { min-width: 155px; white-space: normal; }

@@ -11,8 +11,7 @@ export function Quotation({ id, manager }: { id: string; manager: boolean }) {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const [issued, date] = useState(""),
-    [valid, end] = useState(""),
-    [shipping, fee] = useState("0");
+    [valid, end] = useState("");
   const [rate, setRate] = useState("receipt");
   const [customType, setCustomType] = useState("percent");
   const [customInput, setCustomInput] = useState("");
@@ -23,7 +22,6 @@ export function Quotation({ id, manager }: { id: string; manager: boolean }) {
     setSheet(s);
     date(s.issued);
     end(s.validUntil);
-    fee(String(s.shipping));
     setRate(selection(s));
     setCustomType(s.fixedDiscount != null ? "fixed" : "percent");
     setCustomInput(String(s.customRate ?? s.fixedDiscount ?? ""));
@@ -47,7 +45,7 @@ export function Quotation({ id, manager }: { id: string; manager: boolean }) {
     sheet &&
     (issued !== sheet.issued ||
       valid !== sheet.validUntil ||
-      Number(shipping) !== sheet.shipping || rate !== selection(sheet) ||
+      rate !== selection(sheet) ||
       (other && custom !== (fixed ? sheet.fixedDiscount : sheet.customRate)));
   const editable = manager && !sheet?.confirmed && !sheet?.paid;
   return (
@@ -64,7 +62,7 @@ export function Quotation({ id, manager }: { id: string; manager: boolean }) {
                 display(await api("orders/" + id + "/quote", {
                   version: sheet.version, rate: rate === "receipt" || other ? null : Number(rate),
                   customRate: other && !fixed ? custom : null, fixedDiscount: other && fixed ? custom : null,
-                  issued, validUntil: valid, shipping: Number(shipping),
+                  issued, validUntil: valid, shipping: sheet.shipping,
                 }));
                 setNotice("견적 금액을 저장했습니다.");
               } catch (err) {
@@ -95,17 +93,11 @@ export function Quotation({ id, manager }: { id: string; manager: boolean }) {
                 onChange={(e) => end(e.target.value)}
               />
             </label>
-            <label>
-              추가배송비 (원)
-              <input
-                type="number"
-                min="0"
-                max="100000000"
-                required
-                disabled={!editable || busy}
-                value={shipping}
-                onChange={(e) => fee(e.target.value)}
-              />
+            <label>배송비 (원)
+              <input disabled value={won(sheet.baseShipping)} />
+            </label>
+            <label>추가배송비 (원)
+              <input disabled value={won(sheet.shipping - sheet.baseShipping)} />
             </label>
             <label>확정 할인율
               <select disabled={!editable || busy} value={rate} onChange={e => setRate(e.target.value)}>
@@ -127,7 +119,7 @@ export function Quotation({ id, manager }: { id: string; manager: boolean }) {
               </label>
             </>}
             {merchandise != null
-              ? <p>할인금액 {won(sheet.saleTotal - merchandise)}원 · 배송비 포함 견적금액 {won(merchandise + Number(shipping))}원</p>
+              ? <p>할인금액 {won(sheet.saleTotal - merchandise)}원 · 배송비 포함 견적금액 {won(merchandise + sheet.shipping)}원</p>
               : <p>{fixed ? `배송비를 제외한 상품 합계 내에서 1원 ~ ${won(sheet.saleTotal)}원을 입력하세요.` : "0 초과 100% 이하의 할인율을 소수 둘째 자리까지 입력하세요."}</p>}
             {editable && <button disabled={busy || !validDiscount || sheet.saved && !dirty}>견적 금액 확정</button>}
             <button

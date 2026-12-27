@@ -14,7 +14,8 @@ function table(rows: QuoteCell[][], widths: number[], headerRows = 0): ContentTa
     widths: widths.map(w => w+"%"), headerRows, dontBreakRows: true,
     body: rows.map(row => row.flatMap(c => {
       const cell: TableCell = {
-        text: c.emphasis ? [{text: c.emphasis, color:"#b00000"}, c.text] : c.text,
+        text: c.emphasis ? [{text: c.emphasis, color:"#b00000"}, c.text] :
+          c.watermark ? [c.text, {text:" "+c.watermark, color:"#888888", fontSize:7}] : c.text,
         bold: c.heading, fillColor: c.heading ? "#ebebeb" : undefined, colSpan: c.span,
         alignment: c.amount ? "right" : c.span === 7 ? "left" : "center",
       };

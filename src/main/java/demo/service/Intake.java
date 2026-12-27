@@ -178,11 +178,11 @@ public class Intake {
         d.discount,
         revision);
     for (var x : d.items)
-      c.db.update("insert into order_item values(?,?,?,?)", id, x.key, c.json(x.snapshot), x.qty);
+      c.db.update("insert into order_item(order_id,item_key,snapshot,qty) values(?,?,?,?)", id, x.key, c.json(x.snapshot), x.qty);
     for (var x : d.destinations)
       c.db.update("insert into destination values(?,?,?)", id, x.key, c.json(x.data));
     for (var x : d.matches)
-      c.db.update("insert into allocation values(?,?,?,?)", id, x.item, x.dest, x.qty);
+      c.db.update("insert into allocation(order_id,item_key,dest_key,qty) values(?,?,?,?)", id, x.item, x.dest, x.qty);
     int i = 0;
     for (var row : d.originals)
       c.db.update("insert into intake_row values(?,?,?)", id, ++i, c.json(row));
@@ -297,9 +297,9 @@ public class Intake {
     c.db.update("delete from order_item where order_id=?", id);
     c.db.update("delete from destination where order_id=?", id);
     c.db.update("delete from intake_row where order_id=?", id);
-    for (var x : draft.items) c.db.update("insert into order_item values(?,?,?,?)", id, x.key, c.json(x.snapshot), x.qty);
+    for (var x : draft.items) c.db.update("insert into order_item(order_id,item_key,snapshot,qty) values(?,?,?,?)", id, x.key, c.json(x.snapshot), x.qty);
     for (var x : draft.destinations) c.db.update("insert into destination values(?,?,?)", id, x.key, c.json(x.data));
-    for (var x : draft.matches) c.db.update("insert into allocation values(?,?,?,?)", id, x.item, x.dest, x.qty);
+    for (var x : draft.matches) c.db.update("insert into allocation(order_id,item_key,dest_key,qty) values(?,?,?,?)", id, x.item, x.dest, x.qty);
     int i=0;
     for (var x : draft.originals) c.db.update("insert into intake_row values(?,?,?)", id, ++i, c.json(x));
     var b = req.order().buyer();

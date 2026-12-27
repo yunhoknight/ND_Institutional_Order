@@ -44,6 +44,10 @@ try {
         판매단가: "16000",
         할인단가: "15000",
         수량: "5",
+        기본배송비: "3000",
+        무료배송기준금액: "40000",
+        제주배송여부: "Y",
+        제주지역배송비: "4000",
       },
       {
         상품행키: "I2",
@@ -62,7 +66,7 @@ try {
       배송지키: key,
       수령인: "가상 수령" + (i + 1),
       연락처: "01000000000",
-      우편번호: "01234",
+      우편번호: i === 0 ? "63000" : "01000",
       기본주소: "가상로 " + (i + 1),
       상세주소: "교육실",
       배송요청: "방문 전 연락",
@@ -105,9 +109,9 @@ try {
       },
     ],
     freight: [
-      { item: "I1", destination: "D1", amount: 5000 },
-      { item: "I1", destination: "D2", amount: 0 },
-      { item: "I2", destination: "D2", amount: 0 },
+      { item: "I1", destination: "D1", amount: 2100 },
+      { item: "I1", destination: "D2", amount: 1000 },
+      { item: "I2", destination: "D2", amount: 1900 },
     ],
   };
   await login("operator");
@@ -123,6 +127,20 @@ try {
   );
   await page.goto(root + "/" + path);
   assert.equal((await post(path + "/confirm", inputs)).status(),422);
+  const delivery = page.locator(".delivery-fees");
+  await delivery.getByText("합계 7,000원").waitFor();
+  await delivery.getByText("배송 조건").first().click();
+  await page.getByRole("dialog").getByText("40,000원 이상").waitFor();
+  await page.getByRole("button",{name:"닫기", exact:true}).click();
+  await delivery.getByLabel("1행 배송비",{exact:true}).fill("1000");
+  await delivery.getByLabel("1행 추가배송비").fill("1100");
+  await delivery.getByLabel("2행 배송비",{exact:true}).fill("1000");
+  await delivery.getByLabel("3행 배송비",{exact:true}).fill("1000");
+  await delivery.getByLabel("3행 추가배송비").fill("900");
+  await delivery.getByText("배송비 저장").click();
+  await page.getByText("배송비를 저장했습니다").waitFor();
+  await page.reload();
+  await delivery.getByText("합계 5,000원").waitFor();
   await page.getByText("견적서 미리보기 · 출력").click();
   const scenario = process.argv[2] ?? "15";
   assert.ok(["10","15","percent","fixed"].includes(scenario));
@@ -132,7 +150,7 @@ try {
   const totalText = expected.toLocaleString("ko-KR") + "원";
   await page.getByLabel("확정 할인율").selectOption(custom ? "other" : scenario);
   if (custom) {
-    const terms = {version:1,issued:"2026-11-20",validUntil:"2026-12-20",shipping:0};
+    const terms = {version:2,issued:"2026-11-20",validUntil:"2026-12-20",shipping:5000};
     for (const invalid of [{customRate:100.01},{customRate:0.005},{fixedDiscount:90001},{fixedDiscount:-1},{rate:15,fixedDiscount:10}])
       assert.equal((await post(path+"/quote",{...terms,...invalid})).status(),422);
     await page.getByLabel("할인 방식").selectOption(scenario);
@@ -141,16 +159,33 @@ try {
   }
   const discountNote = page.locator(".quote-foot").getByText("* 대량주문 할인 "+note+" 적용", { exact: true });
   assert.equal(await discountNote.count(), 0);
-  await page.getByLabel("추가배송비 (원)").fill("5000");
+  assert.equal(await page.getByLabel("배송비 (원)",{exact:true}).inputValue(),"3,000");
+  assert.equal(await page.getByLabel("추가배송비 (원)").inputValue(),"2,000");
   await page.getByRole("button",{name:"견적 금액 확정",exact:true}).click();
   await page.getByText("견적 금액을 저장했습니다.").waitFor();
+  assert.equal((await post(path+"/edit",{version:3,fees:[
+    {item:"I1", destination:"D1", base:0, extra:0}
+  ]})).status(),422);
   await page.reload();
   await page.locator(".quote-foot b").filter({hasText:totalText}).waitFor();
   await discountNote.waitFor();
+  const quoteRows = await page.locator(".quote-items > tbody:first-of-type tr").evaluateAll(rows =>
+    rows.map(row => Array.from(row.cells, cell => cell.textContent.trim())));
+  const feeIndex = quoteRows.findIndex(row => row[1] === "└ 배송비");
+  assert.ok(feeIndex > 0);
+  assert.equal(quoteRows[feeIndex-1][0],"00189");
+  assert.deepEqual(quoteRows.filter(row => row[1].startsWith("└ ")).map(row =>
+    [row[0],row[1],row[4],row[5],row[6]]), [
+      ["00189","└ 배송비","1,818","182","2,000"],
+      ["00189","└ 추가배송비","1,000","100","1,100"],
+      ["001","└ 배송비","1,000","0","1,000"],
+      ["001","└ 추가배송비","900","0","900"],
+    ]);
+  assert.equal(quoteRows[feeIndex+2][0],"001");
   assert.equal(await page.getByLabel("확정 할인율").inputValue(),custom ? "other" : scenario);
   if (custom) assert.equal(await page.getByLabel("할인 방식").inputValue(),scenario);
   assert.equal((await post(path + "/confirm", inputs)).status(),409);
-  assert.equal((await post(path + "/confirm", {...inputs,version:2,discountRate:10})).status(),422);
+  assert.equal((await post(path + "/confirm", {...inputs,version:3,discountRate:10})).status(),422);
   await page.getByRole("link",{name:/주문 상세/}).click();
   await page.getByRole("link",{name:"결제관리 열기"}).click();
   await page.getByLabel("확정 결제수단").selectOption("계좌이체");
@@ -164,9 +199,9 @@ try {
   await paymentRow.getByText("미등록", {exact:true}).waitFor();
   assert.equal(await paymentRow.getByRole("link", {name:/다운로드|미리보기/}).count(), 0);
   assert.equal((await client.get(paymentPath + "/proof?preview=true")).status(), 404);
-  const unsupported=await client.post(paymentPath,{headers,multipart:{version:"2",method:"무통장입금",proof:proofFile}});
+  const unsupported=await client.post(paymentPath,{headers,multipart:{version:"3",method:"무통장입금",proof:proofFile}});
   assert.equal(unsupported.status(),422);
-  const invalid=await client.post(paymentPath,{headers,multipart:{version:"2",method:"신용카드",proof:{...proofFile,buffer:Buffer.from("invalid")}}});
+  const invalid=await client.post(paymentPath,{headers,multipart:{version:"3",method:"신용카드",proof:{...proofFile,buffer:Buffer.from("invalid")}}});
   assert.equal(invalid.status(),422);
   const receiptFile = {...proofFile, name:"가상 결제증빙.png"};
   await page.getByLabel(/결제증빙 파일/).setInputFiles(receiptFile);
@@ -208,9 +243,9 @@ try {
     orderRow.getByRole("link",{name:/결제 영수증 다운로드/}).click()]);
   assert.deepEqual(await fs.readFile(await orderReceipt.path()),receiptFile.buffer);
   await listPage.close();
-  const duplicate=await client.post(paymentPath,{headers,multipart:{version:"2",method:"신용카드",proof:proofFile}});
+  const duplicate=await client.post(paymentPath,{headers,multipart:{version:"3",method:"신용카드",proof:proofFile}});
   assert.equal(duplicate.status(),409);
-  assert.equal((await post(path+"/quote",{version:3,rate:10,issued:"2026-11-20",validUntil:"2026-12-20",shipping:0})).status(),409);
+  assert.equal((await post(path+"/quote",{version:4,rate:10,issued:"2026-11-20",validUntil:"2026-12-20",shipping:0})).status(),409);
   await page.getByRole("link",{name:"발주관리 열기"}).click();
   await page.locator(".dispatch-grid").waitFor();
   assert.equal(await page.locator(".dispatch-grid tbody tr").count(),3);
@@ -219,7 +254,7 @@ try {
   await page.getByLabel("1행 배정수량",{exact:true}).fill("2");
   assert.ok(await page.getByRole("button",{name:"배송지 확정 및 대량주문 양식 생성"}).isDisabled());
   await page.getByLabel("1행 배정수량",{exact:true}).fill("3");
-  await page.getByLabel("1행 배송비",{exact:true}).fill("5000");
+  assert.equal(await page.getByLabel("1행 배송비",{exact:true}).inputValue(),"2100");
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button",{name:"배송지 확정 및 대량주문 양식 생성"}).click();
   const button = page.getByText("대량주문 엑셀 내려받기");

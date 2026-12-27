@@ -179,7 +179,7 @@ public class BulkOrder {
           "상품별 주문 수량과 배송 배정 합계가 일치해야 합니다");
       check(total - shipping == merchandise, "주문 금액 불일치");
       check(total == ((Number)payment.get("paid_amount")).longValue(),"결제완료 금액과 발주 금액이 일치해야 합니다");
-      check(shipping == ((Number)order.get("quote_shipping")).longValue(), "배정별 배송비 합계를 견적서의 추가배송비와 맞춰주세요");
+      check(shipping == ((Number)order.get("quote_shipping")).longValue(), "배정별 배송비 합계를 견적서의 배송비 합계와 맞춰주세요");
       book.write(bytes);
       c.db.update(
           "insert into"

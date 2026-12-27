@@ -1,3 +1,4 @@
+import { DeliveryFees } from "./DeliveryFees";
 import React, { useState, useEffect } from "react";
 import { api, message, upload } from "./api";
 import { ReceiptLinks } from "./ReceiptLinks";
@@ -349,14 +350,7 @@ function Detail({ id, can }: { id: string; can: Can }) {
           })}
         </ul>
       </section>
-      <section><h2>현재 배송 배정</h2>
-        <div className="scroll order-list"><table><thead><tr>{["상품명","옵션","배정수량","수령인","연락처","우편번호","배송지"].map(k=><th key={k}>{k}</th>)}</tr></thead>
-          <tbody>{d.allocation.map((a:any)=>{
-            const product=d.order_item.find((i:any)=>i.item_key===a.item_key).snapshot;
-            const dest=d.destination.find((v:any)=>v.dest_key===a.dest_key).details;
-            return <tr key={JSON.stringify([a.item_key,a.dest_key])}><td>{product.상품명}</td><td>{product["옵션명/값"] || "기본상품"}</td><td>{a.qty}</td><td>{dest.name}</td><td>{dest.phone}</td><td>{dest.zip}</td><td>{dest.address} {dest.detail}</td></tr>;
-          })}</tbody></table></div>
-      </section>
+      <DeliveryFees key={d.edit_version} order={d} manager={can("PRICE_QUOTE")} onSaved={updated => { show(updated); setMsg("배송비를 저장했습니다"); }} />
       <section>
         <h2>접수 원본 행</h2>
         {d.intake_row.map((r: any) => (

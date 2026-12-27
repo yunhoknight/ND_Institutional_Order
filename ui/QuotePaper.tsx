@@ -5,6 +5,7 @@ function rows(data: QuoteCell[][]) {
     const Cell = c.heading ? "th" : "td";
     return <Cell key={j} colSpan={c.span} className={c.amount ? "amount" : undefined}>
       {c.emphasis && <b>{c.emphasis}</b>}{c.text}
+      {c.watermark && <span style={{color:"#888", fontSize:"0.85em", whiteSpace:"nowrap"}}> {c.watermark}</span>}
     </Cell>;
   })}</tr>);
 }
