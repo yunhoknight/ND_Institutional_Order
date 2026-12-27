@@ -8,6 +8,7 @@ type Line = {
   supply: number;
   tax: number;
   gross: number;
+  subItem: boolean;
 };
 export type Sheet = {
   recipient: string;
@@ -17,6 +18,7 @@ export type Sheet = {
   lines: Line[];
   total: number;
   shipping: number;
+  baseShipping: number;
   confirmed: boolean;
   paid: boolean;
   saved: boolean;
@@ -37,6 +39,7 @@ export type QuoteCell = {
   span?: number;
   amount?: boolean;
   emphasis?: string;
+  watermark?: string;
 };
 
 export const quoteWidths = {
@@ -56,13 +59,14 @@ export function quoteDocument(s: Sheet) {
   ];
   const issuer = [
     [label("사업자등록번호"), value(supplier.registration || "—", 3)],
-    [label("상호"), value(supplier.company), label("대표자"), value(supplier.representative || "—")],
+    [label("상호"), value(supplier.company), label("대표자"), {text: supplier.representative || "—", watermark: "(직인생략)"}],
     [label("사업장소재지"), value(supplier.address || "—", 3)],
     [label("TEL"), value(supplier.telephone || "—", 3)], [label("E-mail"), value(supplier.email || "—", 3)],
   ];
   const headings = ["품번", "상품명", "수량", "단가", "공급가액", "세액", "합계"].map(text => label(text));
   const items: QuoteCell[][] = s.lines.map(r => [
-    value(r.code), value(r.name), value(String(r.quantity)),
+    value(r.code), value(r.subItem ? "└ " + r.name : r.name),
+    value(String(r.quantity)),
     ...[r.unit, r.supply, r.tax, r.gross].map(n => ({text: won(n), amount: true})),
   ]);
   while (items.length < 5) items.push(headings.map(() => value("\u00a0")));
@@ -76,6 +80,7 @@ export function quoteDocument(s: Sheet) {
   }
   footer.push([value("* 결제방법 : 카드결제 / 계좌이체", 7)],
     [value("* 송금 계좌번호 : "+(supplier.bankAccount || "—"), 7)],
+    [value("※ 본 견적서는 관리상 직인을 생략하였으며, 날인본이 필요한 경우 별도 요청 시 날인 후 재발급해 드립니다.", 7)],
     [value("* "+s.mode+" · 테스트용 견적서", 7)]);
   return {recipient, issuer, headings, items, footer};
 }

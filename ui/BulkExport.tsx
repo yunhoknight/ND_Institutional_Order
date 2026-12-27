@@ -62,7 +62,8 @@ export function BulkExport({
       dest: a.dest_key,
       qty: String(a.qty),
       fee: String(
-        order.allocation.length === 1 ? order.quote_shipping || 0 : 0,
+        order.allocation.length === 1 ? order.quote_shipping || 0 :
+          (a.base_fee ?? a.estimate.base ?? 0) + (a.extra_fee ?? a.estimate.extra ?? 0),
       ),
     })),
   );

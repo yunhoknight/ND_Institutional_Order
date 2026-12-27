@@ -49,7 +49,60 @@ public class Orders {
 
   public record Create(OrderRequest.Buyer buyer, Manual manual, String previewId) {}
 
-  public record Edit(int version, List<Map<String, String>> matches, String assignee, String supplier, Map<String,OrderRequest.Address> destinations) {}
+  public record Edit(int version, List<Map<String, String>> matches, String assignee, String supplier, Map<String,OrderRequest.Address> destinations,
+      List<FeeEdit> fees) {}
+
+  public record FeeEdit(String item, String destination, Long base, Long extra) {}
+  private record Pair(String item, String destination) {}
+  public record Allocation(String item_key, String dest_key, int qty, Long base_fee, Long extra_fee,
+      ShippingPolicy.Estimate estimate) {
+    public long base() { return base_fee != null ? base_fee : estimate.base() == null ? 0 : estimate.base(); }
+    public long extra() { return extra_fee != null ? extra_fee : estimate.extra() == null ? 0 : estimate.extra(); }
+  }
+
+  List<Allocation> allocations(String id) {
+    return c.db.query("""
+        select a.*, i.snapshot, d.details from allocation a
+        join order_item i on i.order_id=a.order_id and i.item_key=a.item_key
+        join destination d on d.order_id=a.order_id and d.dest_key=a.dest_key
+        where a.order_id=? order by a.item_key,a.dest_key
+        """, (rs, n) -> {
+      var address = c.read(rs.getString("details"));
+      var area = PostalCodes.shippingArea(address.path("zip").asText(), address.path("address").asText());
+      int qty = rs.getInt("qty");
+      return new Allocation(rs.getString("item_key"), rs.getString("dest_key"), qty,
+          rs.getObject("base_fee", Long.class), rs.getObject("extra_fee", Long.class),
+          ShippingPolicy.estimate(c.read(rs.getString("snapshot")), qty, area));
+    }, id);
+  }
+
+  record Fees(long base, long extra) {
+    long total() { return base + extra; }
+    Fees plus(Fees other) { return new Fees(base + other.base, extra + other.extra); }
+    static Fees sum(Map<String,Fees> amounts) {
+      return amounts.values().stream().reduce(new Fees(0,0), Fees::plus);
+    }
+  }
+
+  Map<String,Fees> itemFees(String id) {
+    var result = new HashMap<String,Fees>();
+    for (var row : allocations(id))
+      result.merge(row.item_key(), new Fees(row.base(), row.extra()), Fees::plus);
+    return result;
+  }
+
+  private void updateFees(String id, List<FeeEdit> edits) {
+    var seen = new HashSet<Pair>();
+    check(!edits.isEmpty(), "수정할 배송비가 없습니다");
+    for (var f : edits) {
+      check(f != null && seen.add(new Pair(f.item, f.destination))
+          && (f.base == null || f.base >= 0 && f.base <= 100000000)
+          && (f.extra == null || f.extra >= 0 && f.extra <= 100000000), "배송 배정과 배송비를 확인하세요");
+      check(c.db.update("update allocation set base_fee=?,extra_fee=? where order_id=? and item_key=? and dest_key=?",
+          f.base, f.extra, id, f.item, f.destination) == 1, "배송 배정을 확인하세요");
+    }
+    check(Fees.sum(itemFees(id)).total() <= 100000000, "배송비 합계는 1억원 이하여야 합니다");
+  }
 
   public OrderStatistics statistics(SessionIdentity session) {
     c.require(session, ORDER_READ);
@@ -91,7 +144,7 @@ public class Orders {
       if (pair.getKey().equals("order_item")) addSupplierNames(rows);
       h.put(pair.getKey(), rows);
     }
-    h.put("allocation", c.db.queryForList("select * from allocation where order_id=?", id));
+    h.put("allocation", allocations(id));
     h.put("checks", c.db.queryForList("select * from supplier_check where order_id=?", id));
     h.put(
         "balance",
@@ -116,6 +169,7 @@ where i.order_id=? group by i.item_key,i.qty order by i.item_key""",
     Set<String> missingProducts = new HashSet<>();
     for (var item : items) {
       var snapshot = (JsonNode) item.get("snapshot");
+      item.put("shipping", ShippingPolicy.publicInfo(snapshot));
       String code = snapshot.path("공급업체코드").asText();
       String name = snapshot.path("업체명").asText("").strip();
       if (name.isEmpty()) name = snapshot.path("공급업체명").asText("").strip();
@@ -160,7 +214,8 @@ where i.order_id=? group by i.item_key,i.qty order by i.item_key""",
       }
       case "견적 확정" -> {
         actor = c.require(session, PRICE_QUOTE);
-        c.db.update("update request_order set quote_rate=null,quote_custom_rate=null,quote_fixed_discount=null,quote_total=null,quote_issued=null,quote_valid_until=null,quote_shipping=0 where id=?", id);
+        c.db.update("update order_item set quote_base_fee=null,quote_extra_fee=null where order_id=?", id);
+        c.db.update("update request_order set quote_rate=null,quote_custom_rate=null,quote_fixed_discount=null,quote_total=null,quote_issued=null,quote_valid_until=null,quote_shipping=0,quote_base_fee=null where id=?", id);
         state = "담당자 확인대기";
       }
       default -> throw new Problem(409, "이전 단계가 없습니다", "");
@@ -352,21 +407,33 @@ where i.order_id=? group by i.item_key,i.qty order by i.item_key""",
     }
     if (allocations!=null) {
       var matches=matches(allocations,items,destKeys);
+      var previous = new HashMap<Pair,Allocation>();
+      for (var row : allocations(id)) previous.put(new Pair(row.item_key, row.dest_key), row);
       c.db.update("delete from allocation where order_id=?",id);
-      for(var m:matches)c.db.update("insert into allocation(order_id,item_key,dest_key,qty) values(?,?,?,?)",id,m.item(),m.dest(),m.qty());
+      for (var m : matches) {
+        var row = previous.get(new Pair(m.item(),m.dest()));
+        c.db.update("insert into allocation(order_id,item_key,dest_key,qty,base_fee,extra_fee) values(?,?,?,?,?,?)",
+            id,m.item(),m.dest(),m.qty(),row == null ? null : row.base_fee,row == null ? null : row.extra_fee);
+      }
     }
   }
 
   @Transactional
   public Object edit(String id, Edit edit, SessionIdentity s) {
     String actor = c.require(s, ORDER_READ);
-    check(edit.matches != null || edit.destinations != null || edit.assignee != null || edit.supplier != null,"변경할 항목");
+    check(edit.fees != null || edit.matches != null || edit.destinations != null || edit.assignee != null || edit.supplier != null,"변경할 항목");
     if (edit.matches != null || edit.destinations != null || edit.assignee != null) c.require(s, ALLOCATE);
     if (edit.supplier != null) c.require(s, VERIFY_SUPPLIER);
     var h = header(id, true);
     if (BulkOrder.CONFIRMED.equals(h.get("state_label"))) throw new Problem(409,"최종 확정한 주문은 변경할 수 없습니다","");
     if (((Number) h.get("edit_version")).intValue() != edit.version)
       throw new Problem(409, "수정 버전 충돌", "상세를 다시 여세요");
+    if (edit.fees != null) {
+      c.require(s, PRICE_QUOTE);
+      check(h.get("quote_issued") == null && !Payment.PAID.equals(h.get("state_label")),
+          "견적 확정 이전 단계에서 배송비를 수정하세요");
+      updateFees(id, edit.fees);
+    }
     if (edit.matches != null || edit.destinations != null) {
       check(Payment.PAID.equals(h.get("state_label")), "결제완료 후 발주관리에서 배정을 변경하세요");
       var items =
@@ -392,7 +459,7 @@ where i.order_id=? group by i.item_key,i.qty order by i.item_key""",
       c.db.update("update request_order set assignee=? where id=?", edit.assignee, id);
     }
     c.db.update("update request_order set edit_version=edit_version+1 where id=?", id);
-    c.event("주문 상세 변경", actor, id);
+    c.event(edit.fees == null ? "주문 상세 변경" : "배정별 배송비 변경", actor, id);
     return detail(id, s);
   }
 }

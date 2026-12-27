@@ -26,7 +26,12 @@ public class PostalCodes {
       Map.entry("경남","경상남도"), Map.entry("전남","전라남도"), Map.entry("전북","전북특별자치도"),
       Map.entry("전라북도","전북특별자치도"), Map.entry("제주","제주특별자치도"), Map.entry("제주도","제주특별자치도"));
   final Path index;
-  private final ShippingAreas shippingAreas = new ShippingAreas();
+  private static final ShippingAreas shippingAreas = new ShippingAreas();
+
+  static String shippingArea(String zip, String address) {
+    var street = ADDRESS.matcher(address.strip().replace(',', ' ').replaceAll("\\s+", " "));
+    return shippingAreas.lookup(zip, street.find() ? street : null);
+  }
 
   PostalCodes(@Value("${demo.postal-index:.local/postal/addresses.sqlite}") String file) {
     index=Path.of(file).toAbsolutePath();
