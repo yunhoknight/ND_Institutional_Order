@@ -14,5 +14,10 @@ src/main/resources/static/index.html
 *.mv.db
 *.trace.db
 *.log
+*.dpapi
+*.sql.gz
+*.dump
+*.jar
+backups/
 output/
 fixtures/261120_기관상품_게시용.xlsx

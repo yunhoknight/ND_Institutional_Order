@@ -4,7 +4,22 @@
 
 ## 저장소 관리
 
-`.local/`, 빌드 결과, DB, 로그, `.env.*`, 생성된 출력물, 기관상품 전체본은 Git에서 제외한다. 실제 상품·주문·연락처, 엑셀 샘플 및 스크립트에 포함된 정보는 최초 공유 전 별도로 검토한다. `.env.example`만 예시로 공유한다. 이 저장소에는 아직 원격 저장소와 커밋이 설정되어 있지 않다.
+`.local/`, 빌드 결과, DB, 로그, `.env.*`, 생성된 출력물, 기관상품 전체본은 Git에서 제외한다. 실제 상품·주문·연락처, 엑셀 샘플 및 스크립트에 포함된 정보는 최초 공유 전 별도로 검토한다. `.env.example`만 예시로 공유한다.
+
+## Windows 11 로컬 운영 후보
+
+Windows 서비스로 설치한 MySQL 8.4와 시스템 JAVA_HOME의 Java 17을 사용한다. 아래 경로는 Docker Compose와 별개이며 같은 포트에 두 방식을 동시에 실행할 수 없다.
+
+| 실행 파일 | MySQL 계정과 DB | 주소 |
+| --- | --- | --- |
+| `C:\NamdoServer\test\Start-Test-Checked.cmd` | intake_test / institutional_test | http://127.0.0.1:8188/ |
+| `C:\NamdoServer\production\Start-Production.cmd` | intake_prod / institutional_prod | http://127.0.0.1:8187/ |
+
+1. 각 폴더에 해당하는 scripts의 cmd와 ps1, 검증한 app.jar를 둔다. 운영 폴더의 config에 검증한 JAR의 SHA-256을 ASCII 파일 `release.sha256`으로 기록한다. 테스트 DB나 계정 정보는 복사하지 않는다.
+2. 운영 실행 파일을 열고 intake_prod DB 비밀번호를 입력한다. 빈 DB에서만 웹 관리자 manager의 새 비밀번호를 두 번 입력한다. 웹 서버를 열기 전에 Flyway 초기화를 실행하고 시연용 operator와 uploader를 비활성화한다.
+3. 기존 DB는 자동 마이그레이션하지 않는다. 이 실행기는 V20 전용이다. 기동 실패나 중단 시 DB를 삭제하지 말고 마이그레이션 기록과 계정 상태부터 확인한다. 다음 버전 배포 전 별도 백업과 복구 검증이 필요하다.
+4. 재시작은 동일한 Windows 계정으로 한다. 메일 키는 `config\mail-key.dpapi`에 해당 계정으로 보호된다. 다른 PC에서 키 파일만으로 복구할 수 없으므로 메일 사용 전 복구 절차를 검증한다.
+5. 두 주소의 첫 화면과 `/api/public/notices` 응답을 확인한다. 콘솔에서 Ctrl+C로 종료한다. 외부 공개와 실제 주문 처리는 위의 보안 검토와 모의 처리 기능 검증을 마친 후 진행한다.
 
 ## 준비
 
