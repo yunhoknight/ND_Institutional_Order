@@ -1,0 +1,16 @@
+{
+	admin off
+}
+
+# Direct KT router forwarding only. Do not use behind a CDN or tunnel.
+# Public ordering remains disabled until the application is ready.
+order.namdomarket.or.kr {
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+	}
+	route {
+		import NamdoRoutes.caddy
+	}
+}

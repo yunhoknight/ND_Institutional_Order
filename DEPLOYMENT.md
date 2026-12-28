@@ -4,7 +4,41 @@
 
 ## 저장소 관리
 
-`.local/`, 빌드 결과, DB, 로그, `.env.*`, 생성된 출력물, 기관상품 전체본은 Git에서 제외한다. 실제 상품·주문·연락처, 엑셀 샘플 및 스크립트에 포함된 정보는 최초 공유 전 별도로 검토한다. `.env.example`만 예시로 공유한다. 이 저장소에는 아직 원격 저장소와 커밋이 설정되어 있지 않다.
+`.local/`, 빌드 결과, DB, 로그, `.env.*`, 생성된 출력물, 기관상품 전체본은 Git에서 제외한다. 실제 상품·주문·연락처, 엑셀 샘플 및 스크립트에 포함된 정보는 최초 공유 전 별도로 검토한다. `.env.example`만 예시로 공유한다.
+
+## Windows 11 로컬 운영 후보
+
+Windows 서비스로 설치한 MySQL 8.4와 시스템 JAVA_HOME의 Java 17을 사용한다. 아래 경로는 Docker Compose와 별개이며 같은 포트에 두 방식을 동시에 실행할 수 없다.
+
+| 실행 파일 | MySQL 계정과 DB | 주소 |
+| --- | --- | --- |
+| `C:\NamdoServer\test\Start-Test-Checked.cmd` | intake_test / institutional_test | http://127.0.0.1:8188/ |
+| `C:\NamdoServer\production\Start-Production.cmd` | intake_prod / institutional_prod | http://127.0.0.1:8187/ |
+
+1. 각 폴더에 해당하는 scripts의 cmd와 ps1, 검증한 app.jar를 둔다. 운영 폴더의 config에 검증한 JAR의 SHA-256을 ASCII 파일 `release.sha256`으로 기록한다. 테스트 DB나 계정 정보는 복사하지 않는다.
+2. 운영 실행 파일을 열고 intake_prod DB 비밀번호를 입력한다. 빈 DB에서만 웹 관리자 manager의 새 비밀번호를 두 번 입력한다. 웹 서버를 열기 전에 Flyway 초기화를 실행하고 시연용 operator와 uploader를 비활성화한다.
+3. 기존 DB는 자동 마이그레이션하지 않는다. 이 실행기는 V20 전용이다. 기동 실패나 중단 시 DB를 삭제하지 말고 마이그레이션 기록과 계정 상태부터 확인한다. 다음 버전 배포 전 별도 백업과 복구 검증이 필요하다.
+4. 재시작은 동일한 Windows 계정으로 한다. 메일 키는 `config\mail-key.dpapi`에 해당 계정으로 보호된다. 다른 PC에서 키 파일만으로 복구할 수 없으므로 메일 사용 전 복구 절차를 검증한다.
+5. 두 주소의 첫 화면과 `/api/public/notices` 응답을 확인한다. 콘솔에서 Ctrl+C로 종료한다. 외부 공개와 실제 주문 처리는 위의 보안 검토와 모의 처리 기능 검증을 마친 후 진행한다.
+
+### Windows 로그인 자동화
+
+현재 운영 후보는 Windows 사용자 프로필의 `%LOCALAPPDATA%\NamdoProdOps`를 자동 실행 경로로 사용한다. 같은 계정에서 실행한다. 자동 기동용 app.jar, release.sha256, mail-key.dpapi는 수동 기동본과 일치해야 한다. 다음 배포 시 두 위치의 JAR와 검증한 해시를 함께 갱신한다. 기존 메일 키는 유지한다.
+
+- 위 폴더에 scripts의 Prod-Ops.ps1, Save-ProdCredential.ps1, Register-ProdTasks.ps1, Setup-ProdBackup.cmd를 설치한다. 작업 등록 후 Setup-ProdBackup.cmd를 실행한다. 최초 인증 후 Windows 계정으로 암호화한 mysql.dpapi를 만들고 운영 기동 작업을 호출한 다음 백업과 검증을 실행한다. Backup verified 및 Server ready가 모두 나타나야 한다. 비밀번호 변경 시 기존 인증 파일을 별도 보호 경로에 보관한 후 다시 설정한다.
+- Register-ProdTasks.ps1은 최초 1회 등록한다. NamdoProd-Start는 로그인 시, NamdoProd-Backup은 매일 02시, NamdoProd-Health는 5분마다 실행된다. 로그아웃 상태에서 동작하는 Windows 서비스는 아니다. 상태 점검은 공지 API의 JSON 응답을 확인해 Health.status에 기록한다. 외부 알림과 장애 시 자동 복구는 별도 구성한다.
+- 백업은 `C:\NamdoServer\backups\institutional_prod`에 생성된다. .partial 파일은 사용할 수 없다. 자동 삭제 기능이 없으므로 여유 공간을 확인한다. 현재 계정으로 복호화하며 다른 PC에서의 재해 복구를 위해서는 별도 키 관리와 외부 백업이 필요하다.
+- 복구 훈련 시 비어 있는 institutional_restore와 여기에만 권한이 있는 intake_restore를 준비한다. 같은 Windows 계정에서 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Prod-Ops.ps1 RestoreCheck`를 자동 실행 폴더 안에서 실행한다. 최신 백업의 무결성을 검사하고 별도 DB에 복원한 뒤 V20 기록을 확인한다. 복원본도 운영 데이터로 관리한다. 실제 업무 데이터 검증과 메일 키 복구도 별도로 확인한다.
+
+### 인터넷 전환 전 확인
+
+저장소의 `scripts/Caddyfile.preview`, `scripts/Caddyfile.staged`, `scripts/NamdoRoutes.caddy`를 사용자 전용 프록시 폴더에 복사한다. 같은 폴더에 Git에서 제외된 `admin-ip.caddy`를 만들고 `remote_ip 192.0.2.10 198.51.100.20`의 예시 주소를 실제 허용할 공인 IP로 교체한다. 유동 IP 변경 시 이전 주소도 제거한다. 이 구성은 공유기가 직접 포트포워딩하는 경우에만 사용한다.
+
+로컬 검증은 해당 폴더에서 `caddy run --config Caddyfile.preview --adapter caddyfile`로 실행한다. 127.0.0.1의 9443 포트에서 내부 인증서를 사용하며 쓰기 요청을 거부한다. 공개 후보 설정은 `caddy adapt --config Caddyfile.staged --adapter caddyfile`로 변환만 검사한다. 공개 후보에서도 일반 사용자는 첫 화면, 주문 접수 화면, 정적 파일과 공지 조회만 가능하다. 외부 주문 등록은 아직 차단되어 있다.
+
+1. 기존 DNS 레코드와 TTL을 기록한다. order 하위 도메인만 전환 대상으로 삼는다. HTTPS를 처리할 프록시 또는 터널과 접근 정책을 정한 뒤 공개 전에는 별도 테스트 주소로 검증한다.
+2. 관리자와 테스트 화면은 외부에 노출하지 않는다. DB와 8187, 8188은 로컬 바인딩을 유지한다. 공개 API를 선별하고 주문 조회·수정 및 문의 조회에 본인 확인과 요청 제한을 적용한다.
+3. 실제 주문 접수, 결제 처리 방식, 관리자 이관, 메일 발송, 주소 자료 설치 여부를 검수한다. 자동 기동, 분리 복원, 외부 백업, 장애 알림까지 확인한 뒤 전환한다. 장애 시 공개 경로를 차단하고 기존 DNS를 복원한다. 이미 접수된 주문은 보존한다.
 
 ## 준비
 

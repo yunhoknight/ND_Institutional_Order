@@ -1,0 +1,21 @@
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+}
+
+# Local HTTPS rehearsal only. No writes.
+https://order.namdomarket.or.kr:9443 {
+	bind 127.0.0.1
+	tls internal
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+	}
+	@write not method GET HEAD
+	route {
+		respond @write 403
+		import NamdoRoutes.caddy
+	}
+}
