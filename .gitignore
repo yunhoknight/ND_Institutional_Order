@@ -15,6 +15,7 @@ src/main/resources/static/index.html
 *.trace.db
 *.log
 *.dpapi
+admin-ip.caddy
 *.sql.gz
 *.dump
 *.jar
