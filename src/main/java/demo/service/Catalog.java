@@ -241,10 +241,8 @@ public class Catalog {
         c.active(false),
         "history",
         c.db.queryForList(
-            "select * from history where event in ('게시','미리보기','검증 실패','롤백','CSV 비교','CSV 변경 반영') order by event_time"
-                + " desc limit 30"),
-        "mode",
-        "모의 처리");
+            "select id,event,actor,ref,event_time from history where event in ('게시','미리보기','검증 실패','롤백','CSV 비교','CSV 변경 반영') order by event_time"
+                + " desc limit 30"));
   }
 
   public Object resolve(Map<String, String> in) {

@@ -134,3 +134,8 @@
   .consumer-result-actions button { min-height: 40px; }
   .consumer-request .product-panel .grid td:nth-child(15) { grid-column: 1 / -1; }
 }
+.consumer-request .grid button.find-address { width: 100%; margin-top: 5px; color: #065946; background: #edf8f4; border: 1px solid #9dcac0; }
+dialog.address-search { width: min(520px, 96vw); max-width: 96vw; padding: 14px; border: 0; border-radius: 14px; color: #163b32; }
+.address-search::backdrop { background: rgb(8 27 26 / 55%); }
+.address-search > div { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.address-search > section { width: 100%; height: min(520px, 68dvh); display: block; border: none; }

@@ -4,6 +4,7 @@ import { Icon } from "./Icon";
 import "./consumer.css";
 import { deliveryFee, DestinationShipping, ShippingConditionsDialog } from "./ProductShipping";
 import { usePostcodes } from "./usePostcodes";
+import { AddressSearch } from "./AddressSearch";
 import {
   DeliveryPaste,
   fields,
@@ -92,6 +93,15 @@ export function Request({ edit, onBack }: {
   }, []);
   const seq = useRef(new Map<string, number>());
   const gridRef = useRef<HTMLDivElement>(null);
+  const [searchId, setSearchId] = useState<string | null>(null);
+  const pendingDetail = useRef<string | null>(null);
+  useEffect(() => {
+    if (searchId || !pendingDetail.current) return;
+    const detail = document.getElementById("detail-" + pendingDetail.current) as HTMLInputElement | null;
+    pendingDetail.current = null;
+    detail?.focus();
+    detail?.select();
+  }, [searchId]);
   const [deliveryPaste, setDeliveryPaste] = useState<PasteStart | null>(null);
   const [shippingProduct, setShippingProduct] = useState<Option | null>(null);
   const [submitAttempted, setSubmitAttempted] = useState(false);
@@ -585,6 +595,7 @@ export function Request({ edit, onBack }: {
                             <span className="mobile">{fields[k]}</span>
                             <input
                               aria-label={fields[k]}
+                              id={k === "detail" ? "detail-" + x.id : undefined}
                               aria-invalid={(k === "zip" && zipError) || (k === "address" && (missingAddress || addressMismatch)) || undefined}
                               data-needs-review={k === "address" && reviewAddress || undefined}
                               aria-describedby={k === "zip" && (postalCheck || zipError) ? "zip-check-"+x.id
@@ -624,6 +635,9 @@ export function Request({ edit, onBack }: {
                               }
                             />
                           </label>
+                          {k === "zip" && <button type="button" className="find-address"
+                            aria-label={`${i+1}행 주소 검색`} aria-haspopup="dialog"
+                            onClick={() => setSearchId(x.id)}>주소 검색</button>}
                           {k === "zip" && (postalCheck || zipError) && (
                             <div className="zip-check" id={"zip-check-"+x.id} aria-live="polite"
                               data-error={zipError}>
@@ -769,6 +783,12 @@ export function Request({ edit, onBack }: {
         </section>
       </fieldset>
       {shippingProduct && <ShippingConditionsDialog product={shippingProduct} onClose={() => setShippingProduct(null)} />}
+      {searchId && <AddressSearch onClose={() => setSearchId(null)} onSelect={(zip, address) => {
+        setRows(old => old.map(row => row.id === searchId
+          ? { ...row, delivery: { ...row.delivery, zip, address } } : row));
+        pendingDetail.current = searchId;
+        setSearchId(null);
+      }} />}
       {deliveryPaste && (
         <DeliveryPaste
           start={deliveryPaste}

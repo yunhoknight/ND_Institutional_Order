@@ -222,7 +222,7 @@ public class BulkOrder {
         c.db.queryForObject(
             "select workbook from confirmed_order_export where order_id=?", byte[].class, id);
     c.event("대량주문 엑셀 다운로드", actor, id);
-    return new Download("모의처리_대량주문_" + order.get("order_no") + ".xlsx",
+    return new Download("대량주문_" + order.get("order_no") + ".xlsx",
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", bytes);
   }
 }

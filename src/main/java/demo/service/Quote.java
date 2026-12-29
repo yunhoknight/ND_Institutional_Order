@@ -52,8 +52,7 @@ public class Quote {
       boolean requiresRate,
       long saleTotal,
       Map<String,Long> merchandiseByRate,
-      List<QuotePricing.Part> saleItems,
-      String mode) {}
+      List<QuotePricing.Part> saleItems) {}
 
   public record Terms(int version, Integer rate, BigDecimal customRate, Long fixedDiscount,
                LocalDate issued, LocalDate validUntil, long shipping) {}
@@ -231,7 +230,6 @@ public class Quote {
         lines.stream().mapToLong(Line::gross).sum(),
         shipping, base,
         confirmed, Payment.PAID.equals(order.get("state_label")), saved, ((Number)order.get("edit_version")).intValue(), rate, customRate, fixed, requiresRate,
-        sale, amounts, saleItems,
-        "모의 처리");
+        sale, amounts, saleItems);
   }
 }

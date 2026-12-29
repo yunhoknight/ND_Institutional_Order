@@ -32,9 +32,29 @@ Windows 서비스로 설치한 MySQL 8.4와 시스템 JAVA_HOME의 Java 17을 �
 
 ### 인터넷 전환 전 확인
 
+프록시 설정 폴더에 `scripts/pages/staff-denied.html`을 `pages/staff-denied.html`로 복사한다. Caddy 작업 디렉터리는 해당 프록시 설정 폴더여야 한다. 허용되지 않은 IP에서 관리자 페이지를 열면 403 안내 화면을 표시한다. 관리자 API는 별도 안내 HTML 없이 차단한다. 내부망에서 공인 주소로 접속할 때 공유기가 접속자 IP를 바꾸는 경우 서버 PC에서는 `http://127.0.0.1:8187/settings/staff`를 사용한다.
+
+#### Cloudflare Tunnel을 선택한 경우
+
+직접 포트포워딩 설정과 분리한다. 사용자 프로필의 `NamdoProdOps\proxy\tunnel`에 `Caddyfile.tunnel`과 `NamdoRoutes.caddy`를 두고, 이 폴더 전용 `admin-ip.caddy`에는 `client_ip 192.0.2.10 198.51.100.20` 형식으로 실제 허용할 공인 IP 두 개를 지정한다. 예시 주소는 교체한다. 유동 IP 변경 시 이전 주소의 허용도 해제한다.
+
+터널에서 원본 Host를 유지하고 서비스는 `http://127.0.0.1:9080`으로 지정한다. 8187로 직접 전달하면 프록시 접근 제어가 적용되지 않는다. 로컬 프록시는 같은 PC의 cloudflared가 전달한 CF-Connecting-IP를 사용한다. 로컬 프로세스는 이 헤더를 임의로 설정할 수 있으므로 서버 PC 자체의 접근을 제한한다. 외부 HTTPS 강제 설정과 관리자 경로의 추가 접근 정책을 검증하고 실제 외부 접속을 시험한다. 9080을 LAN이나 인터넷에 개방하지 않는다. 이 설정 역시 공개 주문 등록을 차단한다.
+
+#### 직접 포트포워딩을 선택한 경우
+
 저장소의 `scripts/Caddyfile.preview`, `scripts/Caddyfile.staged`, `scripts/NamdoRoutes.caddy`를 사용자 전용 프록시 폴더에 복사한다. 같은 폴더에 Git에서 제외된 `admin-ip.caddy`를 만들고 `remote_ip 192.0.2.10 198.51.100.20`의 예시 주소를 실제 허용할 공인 IP로 교체한다. 유동 IP 변경 시 이전 주소도 제거한다. 이 구성은 공유기가 직접 포트포워딩하는 경우에만 사용한다.
 
 로컬 검증은 해당 폴더에서 `caddy run --config Caddyfile.preview --adapter caddyfile`로 실행한다. 127.0.0.1의 9443 포트에서 내부 인증서를 사용하며 쓰기 요청을 거부한다. 공개 후보 설정은 `caddy adapt --config Caddyfile.staged --adapter caddyfile`로 변환만 검사한다. 공개 후보에서도 일반 사용자는 첫 화면, 주문 접수 화면, 정적 파일과 공지 조회만 가능하다. 외부 주문 등록은 아직 차단되어 있다.
+
+#### 직접 연결한 운영 서버에서 신규 주문 접수
+
+예약 작업 NamdoProd-Caddy는 사용자 프로필의 `NamdoProdOps\proxy\Caddyfile.live`를 읽는다. 신규 접수에 사용하는 `scripts/NamdoIntake.caddy`를 같은 폴더에 복사한다. 기존 설정을 백업하고 HTTPS 사이트의 `route` 안에서 `import NamdoRoutes.caddy` 바로 위에 `import NamdoIntake.caddy`를 추가한다. 운영 도메인에서 전송하는 JSON 요청만 허용한다. 상품 조회, 우편번호 확인, 주문 검증과 접수, 같은 세션의 접수증 확인이 가능하다. 이전 주문 조회·수정과 문의 API는 닫아 둔다.
+
+설정 변경 시 해당 폴더에서 `caddy.exe validate --config Caddyfile.live --adapter caddyfile`을 실행하고 성공하면 예약 작업을 재시작한다. 접수를 중단하려면 접수 전 설정으로 복원한 뒤 같은 절차를 거친다. DB는 그대로 유지한다.
+
+관리자가 환경설정 → 상품 게시에서 가격과 판매 가능 상품을 확인한 뒤 운영용 전체 목록을 게시해야 실제 주문이 가능하다. 게시 버전과 실제 판매 링크를 확인한다. 운영 DB에 시연용 상품이나 가상 주문을 넣지 않는다. 주문 관리에서 접수 건을 확인하며 실제 결제와 발송은 별도 처리한다.
+
+#### 공개 전환 점검
 
 1. 기존 DNS 레코드와 TTL을 기록한다. order 하위 도메인만 전환 대상으로 삼는다. HTTPS를 처리할 프록시 또는 터널과 접근 정책을 정한 뒤 공개 전에는 별도 테스트 주소로 검증한다.
 2. 관리자와 테스트 화면은 외부에 노출하지 않는다. DB와 8187, 8188은 로컬 바인딩을 유지한다. 공개 API를 선별하고 주문 조회·수정 및 문의 조회에 본인 확인과 요청 제한을 적용한다.

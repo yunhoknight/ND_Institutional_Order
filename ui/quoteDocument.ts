@@ -30,7 +30,6 @@ export type Sheet = {
   requiresRate: boolean;
   saleTotal: number;
   merchandiseByRate: Record<string, number>;
-  mode: string;
 };
 
 export type QuoteCell = {
@@ -80,7 +79,6 @@ export function quoteDocument(s: Sheet) {
   }
   footer.push([value("* 결제방법 : 카드결제 / 계좌이체", 7)],
     [value("* 송금 계좌번호 : "+(supplier.bankAccount || "—"), 7)],
-    [value("※ 본 견적서는 관리상 직인을 생략하였으며, 날인본이 필요한 경우 별도 요청 시 날인 후 재발급해 드립니다.", 7)],
-    [value("* "+s.mode+" · 테스트용 견적서", 7)]);
+    [value("※ 본 견적서는 관리상 직인을 생략하였으며, 날인본이 필요한 경우 별도 요청 시 날인 후 재발급해 드립니다.", 7)]);
   return {recipient, issuer, headings, items, footer};
 }

@@ -296,6 +296,7 @@ function Detail({ id, can }: { id: string; can: Can }) {
         <dl className="work-facts">
           <div><dt>주문자</dt><dd>{d.contact}</dd></div>
           <div><dt>연락처</dt><dd>{d.phone}</dd></div>
+          <div><dt>이메일</dt><dd>{d.overview.email?.trim() || "미입력"}</dd></div>
           <div><dt>결제예정 수단</dt><dd>{d.overview.payment} {d.overview.other}</dd></div>
           <div><dt>접수시각</dt><dd>{new Date(d.received).toLocaleString("ko-KR", {timeZone:"Asia/Seoul"})}</dd></div>
           <div><dt>판매가 합계</dt><dd>{d.sale_total.toLocaleString()}원</dd></div>
@@ -309,8 +310,14 @@ function Detail({ id, can }: { id: string; can: Can }) {
             value={d.assignee}
             onChange={(e) => edit({ assignee: e.target.value })}
           >
-            {Array.from(new Set<string>(["미배정", d.assignee, ...d.assignees])).map((x) => (
-              <option key={x}>{x}</option>
+            <option value="미배정">미배정</option>
+            {d.assignee !== "미배정" && !d.assignees.includes(d.assignee) && (
+              <option value={d.assignee} disabled>{d.assignee} (사용 불가)</option>
+            )}
+            {d.assignees.map((user: string) => (
+              <option key={user} value={user}>
+                {d.assigneeNames?.[user] ? `${d.assigneeNames[user]}(${user})` : user}
+              </option>
             ))}
           </select>
         </label>

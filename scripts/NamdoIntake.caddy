@@ -1,0 +1,28 @@
+# Import inside the direct HTTPS site route, before NamdoRoutes.caddy.
+@intake {
+	method POST
+	path /api/public/resolve /api/public/postcodes/check /api/public/validate /api/public/submit
+	header Origin https://order.namdomarket.or.kr
+	header X-Demo-Request 1
+	header Content-Type application/json*
+}
+handle @intake {
+	request_body {
+		max_size 4MB
+	}
+	reverse_proxy 127.0.0.1:8187 {
+		header_up Host 127.0.0.1:8187
+		header_up -Authorization
+		header_down Set-Cookie "^(.*)$" "${1}; Secure"
+	}
+}
+@receipt {
+	method GET
+	path_regexp receipt ^/api/public/receipt/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$
+}
+handle @receipt {
+	reverse_proxy 127.0.0.1:8187 {
+		header_up Host 127.0.0.1:8187
+		header_up -Authorization
+	}
+}

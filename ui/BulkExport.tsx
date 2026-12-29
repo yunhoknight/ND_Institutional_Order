@@ -418,7 +418,7 @@ export function BulkExport({
         <>
           <p>
             확정자 {order.confirmation.confirmed_by} · 배송비 포함{" "}
-            {won(order.confirmation.gross_total)} · 모의 처리
+            {won(order.confirmation.gross_total)}
           </p>
           <a
             className="quote-open"

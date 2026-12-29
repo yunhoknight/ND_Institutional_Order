@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, message } from "./api";
 
 const groups = {
@@ -27,9 +27,14 @@ const blank = (): Account => ({
   revision: 0,
 });
 
-export function StaffAccounts() {
+export function StaffAccounts({ currentUser }: { currentUser?: string }) {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [draft, setDraft] = useState<Account>();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [change, setChange] = useState<{ account: Account; action: "delete" | "promote" }>();
+  useEffect(() => {
+    if (change) dialog.current?.showModal();
+  }, [change]);
   const [password, setPassword] = useState(""),
     [standard, setStandard] = useState(false);
   const [busy, setBusy] = useState(false),
@@ -50,6 +55,23 @@ export function StaffAccounts() {
     setStandard(false);
     setNotice("");
   }
+  async function confirmChange() {
+    if (!change || busy) return;
+    const { account, action } = change;
+    setBusy(true);
+    try {
+      await api("settings/staff/" + account.user + "/" + action, { revision: account.revision });
+      setNotice(action === "delete"
+        ? account.user + " 계정을 삭제했습니다."
+        : account.user + " 계정에 관리자 권한을 부여했습니다. 다시 로그인하면 적용됩니다.");
+    } catch (err) {
+      setNotice(message(err));
+    } finally {
+      dialog.current?.close();
+      await reload();
+      setBusy(false);
+    }
+  }
   const creating = draft?.revision === 0;
   const admin = draft?.role === "manager";
   const legacy = draft?.role === "operator" || draft?.role === "uploader";
@@ -57,13 +79,19 @@ export function StaffAccounts() {
     <>
       <div className="page-top">
         <h1>담당자 계정 관리</h1>
-        <button
-          className="primary"
-          disabled={busy}
-          onClick={() => edit(blank())}
-        >
-          담당자 추가
-        </button>
+        <div>
+          <button
+            disabled={busy}
+            onClick={() =>
+              edit({ ...blank(), role: "manager", groups: Object.keys(groups) as Group[] })
+            }
+          >
+            관리자 추가
+          </button>{" "}
+          <button className="primary" disabled={busy} onClick={() => edit(blank())}>
+            담당자 추가
+          </button>
+        </div>
       </div>
       {draft && (
         <form
@@ -79,6 +107,7 @@ export function StaffAccounts() {
                   name: draft.name,
                   email: draft.email ?? "",
                   enabled: draft.enabled,
+                  ...(creating ? { role: draft.role } : {}),
                   groups: draft.groups,
                   revision: draft.revision,
                   password,
@@ -96,7 +125,8 @@ export function StaffAccounts() {
             }
           }}
         >
-          <h2>{creating ? "담당자 등록" : "담당자 수정"}</h2>
+          <h2>{admin ? "관리자" : "담당자"} {creating ? "등록" : "수정"}</h2>
+          {admin && <p>관리자는 모든 업무와 계정 관리 권한을 가지며 다른 관리자도 등록할 수 있습니다.</p>}
           <fieldset disabled={busy}>
             <div className="staff-fields">
               <label>
@@ -146,7 +176,7 @@ export function StaffAccounts() {
                 계정 상태
                 <select
                   value={draft.enabled ? "active" : "disabled"}
-                  disabled={admin}
+                  disabled={admin && (draft.user === "manager" || draft.user === currentUser)}
                   onChange={(e) =>
                     setDraft({ ...draft, enabled: e.target.value === "active" })
                   }
@@ -198,7 +228,7 @@ export function StaffAccounts() {
               ))}
             </div>
             <button className="primary" disabled={!draft.groups.length}>
-              저장
+              {creating && admin ? "관리자 등록" : "저장"}
             </button>{" "}
             <button
               type="button"
@@ -214,6 +244,22 @@ export function StaffAccounts() {
         </form>
       )}
       <p role="status">{notice}</p>
+      <dialog className="account-confirm" ref={dialog} aria-labelledby="account-action"
+        onCancel={(e) => { if (busy) e.preventDefault(); }}
+        onClose={() => setChange(undefined)}>
+        {change && <>
+          <h2 id="account-action">{change.action === "delete" ? "계정을 삭제할까요?" : "관리자 권한을 부여할까요?"}</h2>
+          <strong>{change.account.name} ({change.account.user})</strong>
+          <p>{change.action === "delete"
+            ? "로그인 정보와 이름, 이메일이 삭제됩니다. 주문과 작업 이력은 유지되며, 삭제한 아이디는 다시 사용할 수 없습니다."
+            : "모든 업무와 관리자 등록, 계정 삭제 권한을 부여합니다. 현재 세션은 만료되며 다시 로그인해야 합니다."}</p>
+          <div className="account-actions">
+            <button disabled={busy} autoFocus onClick={() => dialog.current?.close()}>취소</button>
+            <button disabled={busy} className={change.action === "delete" ? "account-remove primary" : "primary"}
+              onClick={confirmChange}>{change.action === "delete" ? "계정 삭제" : "관리자 권한 부여"}</button>
+          </div>
+        </>}
+      </dialog>
       <div className="scroll order-list">
         <table>
           <thead>
@@ -240,13 +286,23 @@ export function StaffAccounts() {
                 </td>
                 <td>{a.enabled ? "사용" : "사용 중지"}</td>
                 <td>
+                  <div className="account-actions">
                   <button
                     aria-label={a.user + " 수정"}
-                    disabled={busy}
+                    disabled={busy || (a.user === "manager" && currentUser !== "manager")}
                     onClick={() => edit(a)}
                   >
                     수정
                   </button>
+                  {a.role === "staff" && a.enabled && (
+                    <button aria-label={a.user + " 관리자 권한 부여"} disabled={busy || !!draft}
+                      onClick={() => setChange({account: a, action: "promote"})}>관리자 권한 부여</button>
+                  )}
+                  {a.user !== "manager" && a.user !== currentUser && (
+                    <button className="account-remove" aria-label={a.user + " 삭제"} disabled={busy || !!draft}
+                      onClick={() => setChange({account: a, action: "delete"})}>삭제</button>
+                  )}
+                  </div>
                 </td>
               </tr>
             ))}

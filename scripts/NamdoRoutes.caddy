@@ -1,15 +1,29 @@
 @staff {
 	import admin-ip.caddy
-	path /admin /admin/* /settings /settings/* /orders /orders/* /payments /purchases /api/login /api/logout /api/session /api/admin /api/admin/* /api/orders /api/orders/* /api/settings /api/settings/*
+	path /admin /admin/* /settings /settings/* /orders /orders/* /payments /payments/* /purchases /purchases/* /api/login /api/logout /api/session /api/admin /api/admin/* /api/orders /api/orders/* /api/settings /api/settings/*
 }
 handle @staff {
 	reverse_proxy 127.0.0.1:8187 {
 		header_up Host 127.0.0.1:8187
 	}
 }
+@staffPage {
+	method GET HEAD
+	path /admin /admin/* /settings /settings/* /orders /orders/* /payments /payments/* /purchases /purchases/*
+}
+handle @staffPage {
+	header Cache-Control "private, no-store"
+	header X-Robots-Tag "noindex, nofollow"
+	header Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"
+	rewrite * /staff-denied.html
+	file_server {
+		root ./pages
+		status 403
+	}
+}
 @readOnly {
 	method GET HEAD
-	path / /request-order /assets/* /api/public/notices
+	path / /request-order /favicon.ico /assets/* /api/public/notices
 }
 handle @readOnly {
 	reverse_proxy 127.0.0.1:8187 {

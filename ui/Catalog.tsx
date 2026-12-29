@@ -153,7 +153,7 @@ export function Catalog({ canPublish }: { canPublish: boolean }) {
         <table>
           <thead>
             <tr>
-              {["작업 시각", "작업", "담당자", "처리 모드", "게시본 관리"].map(
+              {["작업 시각", "작업", "담당자", "게시본 관리"].map(
                 (k) => (
                   <th key={k}>{k}</th>
                 ),
@@ -171,7 +171,6 @@ export function Catalog({ canPublish }: { canPublish: boolean }) {
                 </td>
                 <td>{x.event}</td>
                 <td>{x.actor}</td>
-                <td>{x.mode_label}</td>
                 <td>
                   {canPublish &&
                     x.event === "게시" &&

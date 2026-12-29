@@ -151,7 +151,7 @@ public class DailyCatalog {
           id,active.get("revision"),source.generation,name,digest,day,c.json(summary),buffer.toByteArray());
       c.event("CSV 비교",actor,id);
     }
-    return Map.of("id",id,"file",name,"summary",summary,"examples",examples,"mode","모의 처리");
+    return Map.of("id",id,"file",name,"summary",summary,"examples",examples);
   }
 
   private static void stop(Map<String,JsonNode> offers,String key,JsonNode previous,Map<String,Integer> counts) {
