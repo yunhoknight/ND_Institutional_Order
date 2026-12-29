@@ -38,8 +38,13 @@ public class Orders {
     this.intake = intake;
   }
 
-  List<String> assignees() {
-    return c.db.queryForList("select username from staff_account where enabled=true and account_role <> 'uploader' order by username",String.class);
+  private Map<String, String> assignees() {
+    Map<String, String> names = new LinkedHashMap<>();
+    c.db.query(
+        "select username, display_name from staff_account where enabled=true"
+            + " and account_role <> 'uploader' order by display_name, username",
+        rs -> { names.put(rs.getString("username"), rs.getString("display_name")); });
+    return names;
   }
 
   public record Manual(
@@ -155,8 +160,9 @@ select i.item_key, i.qty as ordered_qty, coalesce(sum(a.qty),0) as allocated_qty
 from order_item i left join allocation a on a.order_id=i.order_id and a.item_key=i.item_key
 where i.order_id=? group by i.item_key,i.qty order by i.item_key""",
             id));
-    h.put("assignees",assignees());
-    h.put("mode", "모의 처리");
+    var names = assignees();
+    h.put("assignees", names.keySet());
+    h.put("assigneeNames", names);
     var payments=c.db.queryForList("select payment_method,evidence_type,paid_amount,paid_by,paid_at,file_name from order_payment where order_id=?",id);
     if (!payments.isEmpty()) h.put("payment",payments.get(0));
     if (BulkOrder.CONFIRMED.equals(h.get("state_label")))
@@ -455,7 +461,7 @@ where i.order_id=? group by i.item_key,i.qty order by i.item_key""",
       c.db.update("insert into supplier_check values(?,?,?,?)", id, edit.supplier, actor, now());
     }
     if (edit.assignee != null) {
-      check(("미배정".equals(edit.assignee) || assignees().contains(edit.assignee)), "담당자");
+      check(("미배정".equals(edit.assignee) || assignees().containsKey(edit.assignee)), "담당자");
       c.db.update("update request_order set assignee=? where id=?", edit.assignee, id);
     }
     c.db.update("update request_order set edit_version=edit_version+1 where id=?", id);

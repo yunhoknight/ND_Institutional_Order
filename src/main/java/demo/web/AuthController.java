@@ -31,7 +31,7 @@ class AuthController {
   }
 
   private Object sessionInfo(StaffAccess.Account a) {
-    if (a == null) return Map.of("role", "null", "actions", List.of(), "mode", "모의 처리");
+    if (a == null) return Map.of("role", "null", "actions", List.of());
     return Map.of(
         "role",
         a.role(),
@@ -40,9 +40,7 @@ class AuthController {
         "name",
         a.name(),
         "actions",
-        a.actions(),
-        "mode",
-        "모의 처리");
+        a.actions());
   }
 
   @PostMapping("/api/logout")

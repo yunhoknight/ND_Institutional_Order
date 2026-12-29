@@ -43,6 +43,7 @@ function OrderHome() {
 function App() {
   const [session, setSession] = useState<{
       role: string;
+      user?: string;
       actions: string[];
       name?: string;
     }>({ role: "null", actions: [] }),
@@ -106,7 +107,6 @@ function App() {
           </nav>
           <div className="header-actions">
             <div className="session-tools">
-              {!publicPage && <span className="mode-tag">모의 처리</span>}
               {session.name && <span>{session.name}</span>}
               {role !== "null" && (
                 <button onClick={() => api("logout", {}).then(() => location.reload())}>
@@ -128,7 +128,6 @@ function App() {
             {setting && <> <i aria-hidden="true">/</i> {setting[1]}</>}
           </span>
           <div className="location-meta">
-          {publicPage && <span className="mode-tag">모의 처리</span>}
           <time>
             <Icon name="calendar" />
             {new Intl.DateTimeFormat("ko-KR", {
@@ -203,7 +202,7 @@ function App() {
           can("ADMIN") ? <MailSettings /> : <p>메일 설정 권한이 없습니다.</p>
         ) : sectionPath === "/settings/staff" ? (
           can("ADMIN") ? (
-            <StaffAccounts />
+            <StaffAccounts currentUser={session.user} />
           ) : (
             <p>계정관리 권한이 없습니다.</p>
           )

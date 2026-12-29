@@ -199,9 +199,7 @@ public class Intake {
             "sale",
             d.sale,
             "state",
-            "담당자 확인대기",
-            "mode",
-            "모의 처리");
+            "담당자 확인대기");
     c.db.update("insert into submission_key values(?,?,?,?)", scope, key, digest, c.json(result));
     c.event("접수", channel, id);
     return result;

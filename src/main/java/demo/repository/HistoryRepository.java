@@ -21,6 +21,6 @@ public class HistoryRepository {
         actor,
         reference,
         Instant.now().toString(),
-        "모의 처리");
+        "");
   }
 }

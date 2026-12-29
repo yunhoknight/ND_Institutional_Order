@@ -56,7 +56,7 @@ export function WorkDesk({
               <header className="work-detail-head">
               <h2>{order.org}</h2>
               <p className="work-meta">
-                <span>{order.order_no}</span><span className="state-pill" data-state={order.state_label}>{order.state_label}</span><span>모의 처리</span>
+                <span>{order.order_no}</span><span className="state-pill" data-state={order.state_label}>{order.state_label}</span>
               </p>
               <a href={"/orders/" + id}>주문 상세</a>
               </header>

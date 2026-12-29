@@ -21,6 +21,21 @@ try {
   await admin.getByLabel("아이디",{exact:true}).fill("manager");
   await admin.getByLabel("비밀번호",{exact:true}).fill("local-demo");
   await admin.getByRole("button",{name:"로그인"}).click();
+  const managerId="admin-"+randomUUID().slice(0,8), managerPassword=randomUUID();
+  await admin.getByRole("button",{name:"관리자 추가"}).click();
+  await admin.getByLabel("아이디",{exact:true}).fill(managerId);
+  await admin.getByLabel("담당자 이름").fill("가상 관리자");
+  await admin.getByLabel("초기 비밀번호").fill(managerPassword);
+  await admin.getByRole("button",{name:"관리자 등록",exact:true}).click();
+  await admin.getByText("가상 관리자 계정을 저장했습니다.").waitFor();
+  const extra=await browser.newPage();
+  const extraSession=await (await expect(extra,"login",{user:managerId,password:managerPassword},200)).json();
+  assert.ok(extraSession.actions.includes("ADMIN"));
+  await extra.goto(root+"/settings/staff");
+  await extra.getByRole("button",{name:"관리자 추가"}).waitFor();
+  assert.equal(await extra.getByRole("button",{name:"manager 수정"}).isDisabled(),true);
+  assert.doesNotMatch(await extra.locator("body").innerText(),/모의\s*처리/);
+  await extra.close();
   await admin.getByRole("button",{name:"담당자 추가"}).click();
   const user="test-"+randomUUID().slice(0,8), password=randomUUID();
   await admin.getByLabel("아이디",{exact:true}).fill(user);
@@ -55,7 +70,7 @@ try {
   const catalog=await (await expect(staff,"public/resolve",{link},200)).json();
   const created=await staff.request.post(root+"/api/public/submit",{
     headers:{"X-Demo-Request":"1","Idempotency-Key":randomUUID()},
-    data:{buyer:{org:"권한 테스트",contact:"가상 담당자",phone:"01000000000",payment:"법인카드"},
+    data:{buyer:{org:"권한 테스트",contact:"가상 담당자",phone:"01000000000",email:"buyer@example.invalid",payment:"법인카드"},
       rows:[{id:"one",link,option:"01",qty:3,revision:catalog.revision,
         delivery:{name:"가상 수령",phone:"01000000000",zip:"01234",address:"가상로 1"}}]},
   });
@@ -71,6 +86,7 @@ try {
   await signIn(password);
   await expect(staff,"orders/example",undefined,200);
   await expect(staff,"settings/staff",undefined,403);
+  await expect(staff,"settings/staff",{...form(account),role:"manager",password},403);
   const quote=await (await expect(staff,path+"/quote",undefined,200)).json();
   await expect(staff,path+"/quote",{rate:10,issued:quote.issued,validUntil:quote.validUntil,shipping:0,version:quote.version},200);
   await expect(staff,path+"/payment/proof",undefined,403);
@@ -85,7 +101,17 @@ try {
   await expect(staff,"orders/example",undefined,403);
   await expect(staff,path+"/quote",{},403);
   let detail=await (await expect(staff,path,undefined,200)).json();
-  await expect(staff,path+"/edit",{version:detail.edit_version,assignee:user},200);
+  await staff.goto(root+"/"+path);
+  await staff.getByText("buyer@example.invalid",{exact:true}).waitFor();
+  const assignee = staff.getByRole("combobox",{name:"내부 담당자"});
+  const assigned = staff.waitForResponse(r=>r.url()===root+"/api/"+path+"/edit");
+  await assignee.selectOption({label:"가상 담당자("+user+")"});
+  assert.equal((await assigned).status(),200);
+  assert.equal((await (await expect(staff,path,undefined,200)).json()).assignee,user);
+  await staff.reload();
+  await assignee.waitFor();
+  assert.equal(await assignee.inputValue(),user);
+  assert.equal(await assignee.locator("option:checked").innerText(),"가상 담당자("+user+")");
 
   await change({groups:["SETTLEMENT"]});
   await signIn(password);
@@ -117,5 +143,31 @@ try {
   await change({enabled:false});
   await expect(staff,"login",{user,password:reset},403);
   await expect(staff,"public/resolve",{link:"https://market.example/product?id=A"},200);
+  await admin.reload();
+  const remove = id => admin.getByRole("button",{name:id+" 삭제",exact:true});
+  const dialog = admin.getByRole("dialog");
+  await remove(user).click();
+  await dialog.getByRole("button",{name:"취소"}).click();
+  await remove(user).click();
+  await dialog.getByRole("button",{name:"계정 삭제"}).click();
+  await remove(user).waitFor({state:"detached"});
+  assert.equal(await remove("manager").count(),0);
+  const candidate="promote-"+randomUUID().slice(0,8);
+  await expect(admin,"settings/staff",{user:candidate,name:"승격 확인",password,groups:["INTAKE"],enabled:true},200);
+  await expect(staff,"login",{user:candidate,password},200);
+  await admin.reload();
+  await admin.getByRole("button",{name:candidate+" 관리자 권한 부여"}).click();
+  await dialog.getByRole("button",{name:"관리자 권한 부여"}).click();
+  await admin.getByText(/관리자 권한을 부여했습니다/).waitFor();
+  await expect(staff,"orders",undefined,403);
+  const elevated=await (await expect(staff,"login",{user:candidate,password},200)).json();
+  assert.ok(elevated.actions.includes("ADMIN"));
+  await expect(staff,"settings/staff",undefined,200);
+  await remove(candidate).click();
+  await dialog.getByRole("button",{name:"계정 삭제"}).click();
+  await remove(candidate).waitFor({state:"detached"});
+  await expect(staff,"settings/staff",undefined,403);
+  await expect(staff,"login",{user:candidate,password},403);
+  console.log("PASS promotion, staff and manager deletion, cancellation and access revocation");
   console.log("PASS staff creation, UI visibility, four permission groups, combined access, stale edits, password reset and deactivation");
 } finally {await browser.close();}

@@ -10,6 +10,6 @@ class Errors {
   @ExceptionHandler(Problem.class)
   ResponseEntity<?> problem(Problem e) {
     return ResponseEntity.status(e.status)
-        .body(Map.of("error", e.code, "details", e.details, "mode", "모의 처리"));
+        .body(Map.of("error", e.code, "details", e.details));
   }
 }

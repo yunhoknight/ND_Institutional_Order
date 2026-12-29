@@ -145,24 +145,6 @@ summary,
   gap: 9px;
   white-space: nowrap;
 }
-.mode-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #794500;
-  font-size: 12px;
-  background: #fff3df;
-  border: 1px solid #f3d7a4;
-  border-radius: 20px;
-  padding: 3px 10px;
-}
-.mode-tag:before {
-  content: "";
-  height: 6px;
-  width: 6px;
-  background: #bb6200;
-  border-radius: 100%;
-}
 .session-tools button {
   background: white;
   color: var(--muted);
@@ -1137,6 +1119,14 @@ div.search-panel {
 .staff-editor .staff-check { display: flex; align-items: center; gap: 8px; }
 .staff-check input { width: 16px; min-width: 16px; height: 16px; }
 .staff-check small { display: block; color: var(--muted); }
+.account-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.account-actions button.account-remove { color: #a62c2c; border-color: #dfb5b5; }
+.account-actions button.account-remove.primary { background: #a62c2c; color: #fff; border-color: #a62c2c; }
+.account-confirm { width: min(420px, 92vw); border: 0; border-radius: 14px; padding: 26px; color: var(--ink); overflow-wrap: anywhere; }
+.account-confirm::backdrop { background: #102d2466; }
+.account-confirm h2 { margin: 0 0 14px; }
+.account-confirm p { line-height: 1.65; color: var(--muted); margin: 12px 0 22px; }
+.account-confirm .account-actions { justify-content: flex-end; }
 .dispatch-grid { margin: 12px 0; }
 .dispatch-grid table { min-width: 1200px; border-collapse: collapse; width: 100%; }
 .dispatch-grid th, .dispatch-grid td { border: 1px solid var(--line); padding: 7px; vertical-align: middle; }

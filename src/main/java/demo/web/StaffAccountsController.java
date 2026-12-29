@@ -34,4 +34,16 @@ class StaffAccountsController {
     }
     return account;
   }
+
+  public record Change(int revision) {}
+
+  @PostMapping("/{user}/promote")
+  Account promote(@PathVariable String user, @RequestBody Change change, HttpSession session) {
+    return service.promote(user, change.revision(), WebSession.identity(session));
+  }
+
+  @PostMapping("/{user}/delete")
+  void delete(@PathVariable String user, @RequestBody Change change, HttpSession session) {
+    service.delete(user, change.revision(), WebSession.identity(session));
+  }
 }

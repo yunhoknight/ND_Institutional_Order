@@ -133,7 +133,7 @@ public class StaffAccess {
     if (password != null && password.length() <= 128 && user != null && user.length() <= 40) {
       var matches =
           db.query(
-              "select " + COLUMNS + ",password_hash from staff_account where username=?",
+              "select " + COLUMNS + ",password_hash from staff_account where username=? and enabled=true",
               (rs, n) -> Map.entry(read(rs, n), rs.getString("password_hash")),
               user.strip().toLowerCase(Locale.ROOT));
       if (!matches.isEmpty()) {

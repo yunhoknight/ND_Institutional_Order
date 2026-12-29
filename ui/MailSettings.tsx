@@ -19,7 +19,7 @@ export function MailSettings() {
   useEffect(() => { void reload(); }, []);
   return <>
     <h1>메일 발송 설정</h1>
-    <p>현재는 모의 처리입니다. 설정을 저장해도 실제 메일은 발송되지 않습니다.</p>
+    <p>설정을 저장해도 실제 메일은 발송되지 않습니다.</p>
     {saved && <form key={saved.revision} className="template-form" onSubmit={async e => {
       e.preventDefault();
       const f = Object.fromEntries(new FormData(e.currentTarget));
